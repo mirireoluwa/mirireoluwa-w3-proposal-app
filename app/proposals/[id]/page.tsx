@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ProposalSteps } from "@/components/proposal-steps";
+import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
 import { FIELDS, toIntake } from "@/lib/intake";
 import { loadMaterials } from "@/lib/load";
@@ -31,12 +31,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <div className="page-head">
-        <h1>{intake.company_name || "Company not entered"}</h1>
-        <StatusLabel status={status} />
-      </div>
-      <ProposalSteps id={id} current="notes" />
-      <dl className="facts">
+      <ProposalHead title={intake.company_name || "Company not entered"} id={id} current="notes"><StatusLabel status={status} /></ProposalHead>
+      <dl className="facts doc">
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>
         ))}

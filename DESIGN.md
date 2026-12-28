@@ -13,7 +13,8 @@ Fill in from the repo and the brief. Mark guesses "(assumed)".
 - **Direction:** the form tells you what is missing before Claude is asked to write anything.
 - **Stack:** Next.js, plain CSS with tokens, no component library.
 - **Token file:** app/tokens.css
-- **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk, with DM Mono for counts. Same family as the Week 2 dashboard.
+- **Look:** "Focus with a sidebar", chosen by the owner on 28 December 2026. White page, near-black text, one centred column, quiet light sidebar. Geist only (the ₦ sign comes from Inter, because Geist's web files lack it). This app doesn't use the Koya deck look.
+- **Signature:** the dark action bar at the bottom of notes and proposal pages. It names the one next thing to do, holds its button, and opens to the full list. Only one per page, and it hides while someone is editing.
 
 ## 2. Base system
 
@@ -73,12 +74,12 @@ _Project already committed to another system? Name it here, replace the values b
 | Fine print | 12 / 16 | `fine` |
 
 - One `h1` a page. Never skip a level. Pick the level by structure, then the matching style.
-- Weights: 400, 500, 700. Two typefaces at most.
+- Weights: 400, 500, 600 for titles. One typeface.
 - Text lines stay under 65ch.
 
 ## 6. Shape and component size
 
-- **Radius:** 2 badge, 4 tag, 6 button and input, 8 card and menu, 12 modal and large panel, 16 media, full avatar. Something nested never has a larger radius than its container.
+- **Radius:** 2 badge, 4 tag, 6 inside a switch, 8 button and input, 12 modal and large panel, 16 action bar and media, full avatar. Something nested never has a larger radius than its container.
 - **Controls:** 48 high on touch and small screens, 40 on desktop, 32 only in dense desktop tools. Buttons and inputs on one row share a height.
 - **Icons:** 16 beside text, 24 alone.
 - **Borders:** 1 for lines, 2 for selected and focus.
@@ -108,7 +109,7 @@ _Project already committed to another system? Name it here, replace the values b
 - No purple gradient heroes, gradient text, icon tiles on every card, rows of identical cards where a list is clearer, small labels above every heading, or emoji as icons.
 - **Sell and show pages** have one bold move. **Work pages** open on the task and stay calm.
 - Never put boxes, cards or pills behind list items. Use space and hairlines.
-- Deck colours mark state and selection only, and always sit beside words.
+- Colour marks state only: red fix, amber missing, blue in progress or worth a look, green done. It always sits beside words. A highlight in the text marks a gap (amber) or a figure that isn't in the notes (red).
 
 ## 10. Check before done
 
@@ -132,3 +133,4 @@ Corrections from the owner that apply beyond one screen. One line each, with the
 |---|---|---|
 | Lists | No boxes behind items | Owner's standing preference |
 | All pages | Few words, clear type, hairlines | Owner asked for less clutter |
+| All pages | Modern and minimalist, no deck colour blocks | Owner asked for a whole different style from the first version |

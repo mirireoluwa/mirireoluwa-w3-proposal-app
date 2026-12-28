@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ProposalSteps } from "@/components/proposal-steps";
+import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
 import { checkIntake, toIntake } from "@/lib/intake";
 import { loadMaterials } from "@/lib/load";
@@ -54,11 +54,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const facts = (version?.facts ?? []) as Fact[];
   return (
     <>
-      <div className="page-head">
-        <h1>{intake.company_name || "Company not entered"}</h1>
-        <StatusLabel status={status} />
-      </div>
-      <ProposalSteps id={id} current="proposal" />
+      <ProposalHead title={intake.company_name || "Company not entered"} id={id} current="proposal"><StatusLabel status={status} /></ProposalHead>
       <ProposalEditor
         id={id}
         canEdit={row.owner_id === member.id && ["draft", "changes_requested"].includes(status)}

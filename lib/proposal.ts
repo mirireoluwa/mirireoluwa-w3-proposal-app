@@ -67,7 +67,8 @@ const ORDERS =
 /** Text in the material that reads like orders to an AI. Shown to the person; Claude is told to treat it as data. */
 export const suspiciousText = (material: Material) => material.body.match(ORDERS)?.[0] ?? null;
 
-export type Issue = { section: SectionKey | null; message: string };
+/** `claim` is the exact text to take out, when that alone would fix it. */
+export type Issue = { section: SectionKey | null; message: string; claim?: string };
 export type Review = {
   /** Must be fixed before a colleague can review the proposal. */
   mustFix: Issue[];
@@ -103,7 +104,7 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
       if (claim.kind === "promise") {
         if (!supported(claim)) lookAt.push({ section: key, message: `“${claim.text}” is a promise your notes don't make.` });
       } else if (!supported(claim)) {
-        mustFix.push({ section: key, message: `The ${NAMES[claim.kind]} “${claim.text}” isn't in your notes or material.` });
+        mustFix.push({ section: key, message: `The ${NAMES[claim.kind]} “${claim.text}” isn't in your notes or material.`, claim: claim.text });
       } else if (key === "pricing" && claim.kind === "money" && priceClaims.length > 0 && !priceNotes(claim)) {
         mustFix.push({ section: key, message: `“${claim.text}” isn't in your Estimated pricing notes.` });
       } else if (key === "timeline" && claim.kind === "duration" && timeClaims.length > 0 && !timeNotes(claim)) {

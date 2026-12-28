@@ -14,13 +14,13 @@ export default async function ProposalsPage() {
   const member = await requireMember();
   const supabase = await createClient();
   const { data, error } = await supabase.from("proposals")
-    .select("id, company_name, client_name, salesperson_name, status, updated_at")
+    .select("id, company_name, client_name, estimated_pricing, status, updated_at")
     .order("updated_at", { ascending: false }).limit(LIMIT);
   if (error) throw new Error(`Listing proposals failed: ${error.code} ${error.message}`);
   const canWrite = member.role !== "approver";
 
   return (
-    <>
+    <div className="list-page">
       <div className="page-head">
         <h1>Proposals</h1>
         {canWrite && data.length > 0 && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
@@ -40,6 +40,7 @@ export default async function ProposalsPage() {
                   <strong>{p.company_name || "Company not entered"}</strong>
                   <span>{p.client_name || "Client not entered"}</span>
                 </span>
+                <span className="row-price">{p.estimated_pricing}</span>
                 <StatusLabel status={p.status as Status} />
                 <time dateTime={p.updated_at}>{when.format(new Date(p.updated_at))}</time>
               </Link>
@@ -48,6 +49,6 @@ export default async function ProposalsPage() {
         </ul>
       )}
       {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent proposals.</p>}
-    </>
+    </div>
   );
 }

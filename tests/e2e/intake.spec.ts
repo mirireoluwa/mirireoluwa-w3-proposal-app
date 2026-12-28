@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const signIn = async (page: Page, who: string, password = `local-only-${who}`) => {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(`${who}@test.local`);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
@@ -160,4 +160,40 @@ test("the stage blocks filter the list", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Nothing here right now" })).toBeVisible();
   await page.goto("/proposals?stage=nonsense&stage=x");
   await expect(page.locator(".rows a").first()).toBeVisible();
+});
+
+test("the password can be shown and hidden, and is hidden again on sign-in", async ({ page }) => {
+  await page.goto("/sign-in");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("wrong-password");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("wrong-password");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await page.getByLabel("Email").fill("sales@test.local");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("don't match")).toBeVisible();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
+test("a slow page shows a placeholder, then the page", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await page.route((url) => url.searchParams.has("_rsc"), async (route) => {
+    if (!route.request().headers()["next-router-prefetch"]) await new Promise((done) => setTimeout(done, 1500));
+    await route.continue().catch(() => {});
+  });
+  await page.locator(".rows a").first().click();
+  await expect(page.getByText("Loading", { exact: true })).toBeAttached();
+  await expect(page.getByLabel("Company name")).toBeVisible();
+});
+
+test("nothing keeps moving when the device asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/sign-in");
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
 });

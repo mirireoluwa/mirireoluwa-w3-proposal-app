@@ -112,6 +112,15 @@ _Project already committed to another system? Name it here, replace the values b
 - Never put boxes, cards or pills behind list items. Use space and hairlines.
 - Deck colours mark state and selection only, and always sit beside words. Page blocks are flat and full width.
 
+### Motion
+
+- Everyday motion runs 100 to 400ms, moves only `transform`, `opacity` or `clip-path`, and never delays a click. Pieces live in `components/motion.tsx`, keyframes at the end of `app/app.css`.
+- A block of colour wipes in from the left. Text and rows rise. Margin notes slide in from the right. Highlights sweep over the words they mark.
+- Only what changed moves: a rewritten section, not the whole proposal.
+- Two motion graphics: the proposal that travels through the stages on sign-in (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
+- Every wait has words beside the movement. Page placeholders and link lines wait 150ms, so fast pages don't flicker.
+- With reduced motion on, nothing moves and every state still reads correctly. A browser test checks the sign-in page.
+
 ## 10. Check before done
 
 1. `node scripts/design/check-tokens.mjs src`

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "@/app/sign-in/actions";
 import type { Role } from "@/lib/session";
 import { Icon } from "./icon";
+import { FormButton, LinkPending } from "./motion";
 
 const ROLE_NAMES: Record<Role, string> = { salesperson: "Salesperson", approver: "Approver", admin: "Admin" };
 
@@ -17,13 +18,13 @@ export function SideNav({ email, role }: { email: string; role: Role }) {
       <nav aria-label="Main">
         {links.map((l) => (
           <Link key={l.href} href={l.href} prefetch={false}
-            aria-current={path === l.href || (l.href.endsWith("/new") && path.startsWith(l.href)) ? "page" : undefined}><Icon name={l.icon} />{l.label}</Link>
+            aria-current={path === l.href || (l.href.endsWith("/new") && path.startsWith(l.href)) ? "page" : undefined}><Icon name={l.icon} />{l.label}<LinkPending /></Link>
         ))}
       </nav>
       <div className="side-foot">
         <p className="side-email">{email}</p>
         <p>{ROLE_NAMES[role]}</p>
-        <form action={signOut}><button className="link-button">Sign out</button></form>
+        <form action={signOut}><FormButton className="link-button" label="Sign out" busy="Signing out…" /></form>
       </div>
     </header>
   );

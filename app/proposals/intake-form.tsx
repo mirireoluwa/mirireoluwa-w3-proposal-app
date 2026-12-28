@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionBar, goTo } from "@/components/action-bar";
+import { Spinner, Tick } from "@/components/motion";
 import { ProposalHead } from "@/components/proposal-head";
 import { checkIntake, FIELDS, type FieldKey, type Finding, type Intake } from "@/lib/intake";
 import type { Material } from "@/lib/proposal";
@@ -166,7 +167,11 @@ function SaveLabel({ state, retry }: { state: SaveState; retry: () => void }) {
     return <p className="save-state" role="alert">Not saved. <button className="link-button" onClick={retry}>Try again</button></p>;
   }
   const words: Partial<Record<SaveState, string>> = { idle: "Saves as you type", waiting: "Saving…", saving: "Saving…", saved: "Saved" };
-  return <p className="save-state" role="status">{words[state] ?? "Not saved"}</p>;
+  return (
+    <p className="save-state" role="status">
+      {(state === "waiting" || state === "saving") && <Spinner />}{state === "saved" && <Tick />}{words[state] ?? "Not saved"}
+    </p>
+  );
 }
 
 function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => void; reload: () => void }) {
@@ -203,7 +208,7 @@ function CheckBar({ blockers, gaps, checks, next, leaving }: { blockers: Finding
       { title: "Will say “To confirm”", tone: "yellow", items: items(gaps) },
       { title: "Worth checking", tone: "lavender", items: items(checks) },
     ]}>
-      {ready ? <button type="button" className="button" disabled={leaving} onClick={next}>Continue to the proposal</button>
+      {ready ? <button type="button" className="button" disabled={leaving} onClick={next}>{leaving && <Spinner />}Continue to the proposal</button>
         : <button type="button" className="button" onClick={() => goTo(blockers[0].field)}>Go to it</button>}
     </ActionBar>
   );

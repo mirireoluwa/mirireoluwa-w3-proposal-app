@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Spinner } from "@/components/motion";
 import { suspiciousText, type Material } from "@/lib/proposal";
 import { removeMaterial } from "./[id]/actions";
 
@@ -92,7 +93,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
             </div>
           </details>
           <p className="form-error" role="alert">{message}</p>
-          {busy && <p className="field-hint" role="status">Working…</p>}
+          {busy && <p className="field-hint" role="status"><Spinner /> Working…</p>}
         </>
       )}
       </div>

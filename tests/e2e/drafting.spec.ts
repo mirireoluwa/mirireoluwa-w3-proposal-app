@@ -10,7 +10,7 @@ test.beforeAll(() => {
 async function notes(page: Page, company: string, change: Record<string, string> = {}) {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill("sales@test.local");
-  await page.getByLabel("Password").fill("local-only-sales");
+  await page.getByLabel("Password", { exact: true }).fill("local-only-sales");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/proposals$/);
   await page.goto("/proposals/new");

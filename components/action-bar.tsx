@@ -1,14 +1,15 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Findings, type Item } from "./findings";
 import { Icon } from "./icon";
+import { Spinner, Tick } from "./motion";
 
 export type Group = { title: string | null; tone: string; items: Item[] };
 
 /** The floating bar on notes and proposal pages: the one next thing to do, with its buttons.
     `groups` adds a "Show all" list. `steps` adds arrows that walk through the items one by one. */
-export function ActionBar({ title, message, groups = [], steps, children }: {
-  title: string; message: string; groups?: Group[];
+export function ActionBar({ title, message, done = false, groups = [], steps, children }: {
+  title: string; done?: boolean; message: string; groups?: Group[];
   steps?: { at: number; count: number; go: (to: number) => void }; children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -26,8 +27,8 @@ export function ActionBar({ title, message, groups = [], steps, children }: {
       )}
       <div className="bar-row">
         <div className="bar-text">
-          <h2 id={`${id}-title`}>{title}</h2>
-          {!shown && <p aria-live="polite">{message}</p>}
+          <h2 id={`${id}-title`}>{done && <Tick />}{title}</h2>
+          {!shown && <p aria-live="polite"><span key={message} className="swap">{message}</span></p>}
         </div>
         {steps && steps.count > 1 && (
           <div className="bar-steps">
@@ -47,15 +48,23 @@ export function ActionBar({ title, message, groups = [], steps, children }: {
   );
 }
 
-/** The same bar while Claude works. */
-export function WritingBar({ what }: { what: string }) {
+/** The same bar while Claude works. `timed` counts the seconds, when the work started on this screen. */
+export function WritingBar({ what, timed }: { what: string; timed: boolean }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!timed) return;
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [timed]);
   return (
     <div className="bar" role="status">
       <div className="bar-row">
         <div className="bar-text">
-          <p className="bar-title"><span className="working" aria-hidden="true" />Claude is {what}</p>
+          <p className="bar-title"><Spinner />Claude is {what}</p>
           <p>This can take a minute or two. You can leave this page and come back.</p>
         </div>
+        {timed && <span className="bar-time" aria-hidden="true">{seconds} s</span>}
       </div>
     </div>
   );
@@ -64,5 +73,6 @@ export function WritingBar({ what }: { what: string }) {
 export function goTo(target: string) {
   const element = document.getElementById(target);
   element?.focus({ preventScroll: true });
-  element?.scrollIntoView({ block: "center" });
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/motion";
 import { StatusLabel } from "@/components/status-label";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
@@ -33,10 +34,10 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
         {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
       </div>
       {total > 0 && (
-        <nav className="stages" aria-label="Filter by stage">
+        <nav className="stages enter" aria-label="Filter by stage">
           {stages.map((s) => (
             <Link key={s.key} href={s.key === stage?.key ? "/proposals" : `/proposals?stage=${s.key}`} data-tone={s.tone} aria-current={s.key === stage?.key || undefined}>
-              <strong>{s.count}</strong><span>{s.label}</span>
+              <strong>{s.count}</strong><span>{s.label}</span><LinkPending />
             </Link>
           ))}
         </nav>
@@ -52,7 +53,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
         <div className="rows-head" aria-hidden="true"><span>Client</span><span>Price</span><span>Status</span><span>Updated</span></div>
-        <ul className="rows proposals">
+        <ul key={stage?.key} className="rows proposals enter">
           {data.map((p) => (
             <li key={p.id}>
               <Link href={`/proposals/${p.id}`}>
@@ -63,6 +64,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Pr
                 <span className="row-price">{p.estimated_pricing}</span>
                 <StatusLabel status={p.status as Status} />
                 <time dateTime={p.updated_at}>{when.format(new Date(p.updated_at))}</time>
+                <LinkPending />
               </Link>
             </li>
           ))}

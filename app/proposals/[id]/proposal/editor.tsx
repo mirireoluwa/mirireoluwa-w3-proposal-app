@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
+import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import { restoreVersion, saveSection } from "../actions";
@@ -82,7 +83,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
   }
 
   const progress = (writing || elsewhere) && (
-    <WritingBar what={writing && writing !== "all" ? `rewriting ${SECTIONS.find((s) => s.key === writing)?.title}` : "writing"} />
+    <WritingBar what={writing && writing !== "all" ? `rewriting ${SECTIONS.find((s) => s.key === writing)?.title}` : "writing"} timed={Boolean(writing)} />
   );
   const alert = problem && <p className="notice" data-tone="coral" role="alert">{problem}</p>;
 
@@ -90,7 +91,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
     return (
       <div className="wrap work">
         {alert}
-        {progress ? <>{SECTIONS.slice(0, 4).map((s) => <div key={s.key} className="skeleton" aria-hidden="true"><i /><i /><i /></div>)}{progress}</> : (
+        {progress ? <><div className="drafting" aria-hidden="true">{SECTIONS.map((s, i) => <div key={s.key}><p>{s.title}</p><WritingLines from={i * 2} count={2 + (i % 2)} /></div>)}</div>{progress}</> : (
           <div className="empty">
             <h2>No draft yet</h2>
             {!canEdit ? <p>The salesperson hasn&apos;t written this proposal yet.</p>
@@ -143,7 +144,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                     <textarea id={`edit-${key}`} autoFocus rows={6} maxLength={MAX_SECTION} value={mine.text} onChange={(e) => setOpen({ ...mine, text: e.target.value })} aria-describedby={`edit-${key}-help`} />
                     <p className="field-hint" id={`edit-${key}-help`}>Start a line with “- ” to make a list.</p>
                   </div>
-                ) : <ProposalText text={sections[key]} wrong={wrong} />}
+                ) : writing === key || writing === "all" || elsewhere ? <WritingLines /> : (
+                  // Only text that changed gets a new key, so only that section moves.
+                  <div key={sections[key]} className="reveal"><ProposalText text={sections[key]} wrong={wrong} /></div>
+                )}
                 {mine?.mode === "rewrite" && (
                   <div className="field">
                     <label htmlFor={`ask-${key}`}>What should change?</label>
@@ -219,11 +223,11 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
           message={open.mode === "edit" ? "Your changes are checked against the notes when you save." : "Claude rewrites this section only."}>
           <button className="button quiet" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button>
           {open.mode === "edit"
-            ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>Save</button>
+            ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>{saving && <Spinner />}Save</button>
             : <button className="button" disabled={busy} onClick={() => write(open.section, open.text)}>Rewrite section</button>}
         </ActionBar>
       ) : (
-        <ActionBar title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
+        <ActionBar done={!current} title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
           message={current?.message ?? "Every figure, date and address is in your notes or material. Read it through before review."}
           steps={{ at, count: mustFix.length, go: choose }}>
           {canEdit && current && (current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (

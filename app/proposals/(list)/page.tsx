@@ -32,6 +32,8 @@ function when(iso: string, now: Date) {
 }
 
 const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+/** Once a proposal has been submitted, people come for its text, not the notes behind it. */
+const openAt = (p: { id: string; status: string }) => `/proposals/${p.id}${p.status === "draft" ? "" : "/proposal"}`;
 const inDays = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** The line under a key number: how long the oldest one has sat still, because that's the one to chase. */
@@ -116,7 +118,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                       <ol className="numbered">
                         {s.first.map((p) => (
                           <li key={p.id}>
-                            <Link href={`/proposals/${p.id}`}>
+                            <Link href={openAt(p)}>
                               <strong>{p.company_name || "Company not entered"}</strong><Icon name="right" />
                               <span className="eyebrow">{STATUS[p.status as Status].label} · {untouched(p.updated_at, now)}</span>
                               <span>{p.client_name ? `For ${p.client_name}` : "Client not entered"}</span>
@@ -161,7 +163,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 <ul className="rows proposals">
                   {data.map((p) => (
                     <li key={p.id}>
-                      <Link href={`/proposals/${p.id}`}>
+                      <Link href={openAt(p)}>
                         <span className="row-main">
                           <strong>{p.company_name || "Company not entered"}</strong>
                           <span>{p.client_name || "Client not entered"}</span>

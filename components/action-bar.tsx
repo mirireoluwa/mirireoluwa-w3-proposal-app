@@ -7,10 +7,10 @@ import { Spinner, Tick } from "./motion";
 export type Group = { title: string | null; tone: string; items: Item[] };
 
 /** The floating bar on notes and proposal pages: the one next thing to do, with its buttons.
-    `groups` adds a "Show all" list. `steps` adds arrows that walk through the items one by one. */
-export function ActionBar({ title, message, done = false, groups = [], steps, children }: {
+    `form` sits above the row, for something to fill in first. `groups` adds a "Show all" list. `steps` adds arrows that walk through the items one by one. */
+export function ActionBar({ title, message, done = false, groups = [], steps, form, children }: {
   title: string; done?: boolean; message: string; groups?: Group[];
-  steps?: { at: number; count: number; go: (to: number) => void }; children?: React.ReactNode;
+  steps?: { at: number; count: number; go: (to: number) => void }; form?: React.ReactNode; children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -25,6 +25,7 @@ export function ActionBar({ title, message, done = false, groups = [], steps, ch
           {groups.map((g) => <Findings key={g.title ?? ""} {...g} onChoose={() => setOpen(false)} />)}
         </div>
       )}
+      {form && <div className="bar-list">{form}</div>}
       <div className="bar-row">
         <div className="bar-text">
           <h2 id={`${id}-title`}>{done && <Tick />}{title}</h2>

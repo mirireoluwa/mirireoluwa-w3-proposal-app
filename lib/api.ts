@@ -15,7 +15,7 @@ export const answer = (status: number, message: string) => Response.json({ ok: f
 
 /** Plain English for the codes the database functions answer with. */
 export const PROBLEMS: Record<string, string> = {
-  not_allowed: "Your account can't change proposals.",
+  not_allowed: "Your account can't do this.",
   not_found: "That proposal doesn't exist, or it belongs to someone else.",
   locked: "This proposal has moved past drafting, so it can't be changed here.",
   no_draft: "There's no draft to change yet.",
@@ -23,6 +23,11 @@ export const PROBLEMS: Record<string, string> = {
   busy: "Claude is already writing this proposal. Wait for it to finish.",
   limit_person: "You've used today's 30 Claude requests. The limit resets at midnight.",
   limit_team: "The team has used today's Claude requests. The limit resets at midnight.",
+  not_ready: "Some things still need fixing before a colleague can review this. Reload to see them.",
+  own_proposal: "You wrote this proposal, so a colleague has to approve it.",
+  not_in_review: "This proposal isn't waiting for review any more. Reload to see where it stands.",
+  not_approved: "This proposal isn't approved any more. Reload to see where it stands.",
+  needs_comment: "Say what should change, either overall or beside a section.",
   duplicate: "That material is already here.",
   too_many: "A proposal can have up to 5 pieces of material. Remove one first.",
 };

@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
-import { checkIntake, toIntake } from "@/lib/intake";
-import { loadMaterials } from "@/lib/load";
-import { quoteIsReal, reviewProposal, SECTIONS, type Fact, type Inputs, type Sections } from "@/lib/proposal";
+import { checkIntake } from "@/lib/intake";
+import { loadProposal } from "@/lib/load";
+import { quoteIsReal, SECTIONS, type Fact, type Sections } from "@/lib/proposal";
 import { requireMember } from "@/lib/session";
 import { type Status } from "@/lib/status";
 import { createClient } from "@/lib/supabase";
 import { ProposalEditor, type VersionRow } from "./editor";
+import type { ReviewStep } from "./review-panel";
 
 export const metadata: Metadata = { title: "Proposal" };
 
@@ -30,36 +31,47 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [proposal, versions, materials, calls] = await Promise.all([
-    supabase.from("proposals").select("*").eq("id", id).maybeSingle(),
+  const [proposal, versions, calls, reviews] = await Promise.all([
+    loadProposal(supabase, id),
     supabase.from("proposal_versions").select("number, kind, changed, created_at").eq("proposal_id", id).order("number", { ascending: false }).limit(50),
-    loadMaterials(supabase, id),
     supabase.from("ai_calls").select("section, started_at").eq("proposal_id", id).eq("status", "running").limit(1),
+    supabase.from("reviews").select("id, version_number, action, comment, notes, actor_id, actor_email, created_at").eq("proposal_id", id).order("id", { ascending: false }).limit(50),
   ]);
-  const failed = proposal.error ?? versions.error ?? calls.error;
+  const failed = versions.error ?? calls.error ?? reviews.error;
   if (failed) throw new Error(`Opening proposal text failed: ${failed.code} ${failed.message}`);
-  if (!proposal.data) notFound();
-  const row = proposal.data;
+  if (!proposal) notFound();
+  const { row, intake, materials, version, review } = proposal;
 
-  // Read by number after the proposal row, so the text always belongs to the version we say it is.
-  const { data: version, error } = await supabase.from("proposal_versions").select("number, sections, facts, questions, inputs, ai_calls(model, cost_usd, duration_ms)")
-    .eq("proposal_id", id).eq("number", row.current_version ?? 0).maybeSingle();
-  if (error) throw new Error(`Opening proposal version failed: ${error.code} ${error.message}`);
-
-  const intake = toIntake(row);
   const status = row.status as Status;
+  const mine = row.owner_id === member.id;
   const call = calls.data?.[0];
   // Only the person who asked for the text (or an admin) can read what it cost. For others this is empty.
   const spend = version?.ai_calls as unknown as { model: string; cost_usd: number | null; duration_ms: number | null } | null | undefined;
   const facts = (version?.facts ?? []) as Fact[];
-  const review = version && reviewProposal({ sections: version.sections as Sections, facts, intake, materials, basedOn: version.inputs as Inputs });
+
+  // What a colleague asked for stays in view until they approve.
+  const steps = reviews.data ?? [];
+  const last = steps.find((r) => r.action === "changes_requested" || r.action === "approved");
+  const asked = last?.action === "changes_requested" ? last : undefined;
+  let changed: string[] = [];
+  if (asked && version && asked.version_number !== version.number) {
+    const { data: then, error } = await supabase.from("proposal_versions").select("sections").eq("proposal_id", id).eq("number", asked.version_number).maybeSingle();
+    if (error) throw new Error(`Opening the reviewed version failed: ${error.code} ${error.message}`);
+    changed = SECTIONS.filter((s) => then?.sections[s.key] !== version.sections[s.key]).map((s) => s.title);
+  }
+
   const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`];
   return (
     <>
       <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} /></ProposalHead>
       <ProposalEditor
+        // A new decision or a new submission starts with a clean screen.
+        key={`${status}:${steps[0]?.id ?? 0}`}
         id={id}
-        canEdit={row.owner_id === member.id && ["draft", "changes_requested"].includes(status)}
+        status={status}
+        mine={mine}
+        canEdit={mine && ["draft", "changes_requested"].includes(status)}
+        decide={!mine && member.role !== "salesperson" && ["in_review", "approved"].includes(status) ? row.review_fingerprint : null}
         ready={checkIntake(intake).blockers.length === 0}
         // eslint-disable-next-line react-hooks/purity -- read once per request on the server
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
@@ -71,6 +83,8 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
           review,
         } : null}
         history={(versions.data ?? []).map((v): VersionRow => ({ number: v.number, what: describe(v.kind, v.changed), when: when.format(new Date(v.created_at)) }))}
+        steps={steps.map((r): ReviewStep => ({ id: r.id, version: r.version_number, action: r.action, comment: r.comment, by: r.actor_id === member.id ? "you" : r.actor_email || "a colleague", when: when.format(new Date(r.created_at)) }))}
+        asked={asked ? { by: asked.actor_id === member.id ? "You" : asked.actor_email || "A colleague", comment: asked.comment, notes: asked.notes as Partial<Sections>, changed } : null}
       />
     </>
   );

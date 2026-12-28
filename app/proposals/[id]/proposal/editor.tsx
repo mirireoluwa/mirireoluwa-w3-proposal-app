@@ -8,19 +8,24 @@ import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Review, type SectionKey, type Sections } from "@/lib/proposal";
-import { restoreVersion, saveSection } from "../actions";
+import type { Status } from "@/lib/status";
+import { approve, askForChanges, restoreVersion, saveSection, submitForReview, takeBack } from "../actions";
+import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 
 export type VersionRow = { number: number; what: string; when: string };
 type Version = { number: number; cost: string | null; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
-  id: string; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
+  id: string; status: Status; mine: boolean; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
+  /** Set when this person may decide: the fingerprint of the exact text on this screen. */
+  decide: string | null;
+  steps: ReviewStep[]; asked: Asked | null;
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
 
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, canEdit, ready, running, version, history }: Props) {
+export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,6 +34,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
   const [problem, setProblem] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [step, setStep] = useState(0);
+  // An approver's notes, before they are sent. A section is in here once its note is opened.
+  const [notes, setNotes] = useState<Partial<Sections>>({});
+  const [comment, setComment] = useState("");
+  const [asking, setAsking] = useState(false);
   const claimed = useRef(false);
 
   // Started in another tab, or before a reload: check back until it's done.
@@ -40,7 +49,8 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
   }, [elsewhere, router]);
 
   // Warn before a reload or a closed tab throws away typing.
-  const unsaved = Boolean(open && (open.mode === "edit" ? open.text !== open.before : open.text));
+  const written = Object.values(notes).filter((n) => n.trim()).length;
+  const unsaved = Boolean(open && (open.mode === "edit" ? open.text !== open.before : open.text)) || written > 0 || Boolean(comment.trim());
   useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -80,7 +90,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
     setSaving(true);
     setProblem("");
     const result = await action().catch(() => ({ ok: false as const, message: "That wasn't saved. Check your connection and try again." }));
-    if (result.ok) { setOpen(null); setUndo(null); router.refresh(); } else setProblem(result.message);
+    if (result.ok) { setOpen(null); setUndo(null); setConfirming(false); router.refresh(); } else setProblem(result.message);
     setSaving(false);
   }
 
@@ -144,6 +154,12 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                       onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}><Icon name="wand" /></button>}
                   </span>
                 )}
+                {decide && notes[key] === undefined && (
+                  <span className="section-tools">
+                    <button className="button ghost small icon-only" data-tip="Add a note" disabled={busy} aria-label={`Add a note on ${title}`}
+                      onClick={() => setNotes({ ...notes, [key]: "" })}><Icon name="message" /></button>
+                  </span>
+                )}
               </div>
               <div className="section-body">
                 {mine?.mode === "edit" ? (
@@ -163,7 +179,16 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                     <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts belong in the notes. The other sections stay as they are.</p>
                   </div>
                 )}
+                {decide && notes[key] !== undefined && (
+                  <div className="field">
+                    <label htmlFor={`note-${key}`}>What should change here?</label>
+                    <textarea id={`note-${key}`} autoFocus rows={2} maxLength={1000} value={notes[key]} disabled={busy} onChange={(e) => setNotes({ ...notes, [key]: e.target.value })} />
+                    <p><button className="button ghost small" disabled={busy} aria-label={`Remove the note on ${title}`}
+                      onClick={() => setNotes(Object.fromEntries(Object.entries(notes).filter(([k]) => k !== key)))}>Remove note</button></p>
+                  </div>
+                )}
                 <ul className="margin">
+                  {asked?.notes[key] && <li data-tone="lavender"><Icon name="message" /><span><strong>{asked.by} asked:</strong> {asked.notes[key]}</span></li>}
                   {mustFix.map((issue, i) => issue.section === key && (
                     <li key={issue.message} data-tone="coral">
                       {canEdit && !open ? <button type="button" aria-pressed={i === at} onClick={() => choose(i)}><Icon name="alert" />{issue.message}</button> : <><Icon name="alert" />{issue.message}</>}
@@ -182,10 +207,11 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
       </article>
 
       <aside className="aside" aria-label="About this draft">
+        <ReviewPanel status={status} steps={steps} asked={asked} deciding={Boolean(decide)} />
         <section className="panel" data-tone={mustFix.length === 0 ? "mint" : "coral"} aria-labelledby="checked-title">
           <h2 id="checked-title">{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} ${mustFix.length === 1 ? "thing" : "things"} to fix`}</h2>
-          <p className="note">{mustFix.length === 0 ? "Every figure, date, address and quote was found in your notes or material. The wording still needs your eye."
-            : "These don't match your notes or material. Each one is marked under the text it's about."}</p>
+          <p className="note">{mustFix.length === 0 ? `Every figure, date, address and quote was found in ${mine ? "your" : "the"} notes or material. The wording still needs your eye.`
+            : "These don't match the notes or material. Each one is marked under the text it's about."}</p>
         </section>
         {questions.length > 0 && (
           <section className="panel" data-tone="yellow" aria-labelledby="questions-title">
@@ -244,11 +270,12 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
             ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>{saving && <Spinner />}Save</button>
             : <button className="button" disabled={busy} onClick={() => write(open.section, open.text)}>Rewrite section</button>}
         </ActionBar>
-      ) : (
+      ) : canEdit ? (
         <ActionBar done={!current} title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
-          message={current?.message ?? "Read it through once more before review."}
+          message={current?.message ?? "Read it through, then submit it. A colleague approves it before the client sees anything."}
           steps={{ at, count: mustFix.length, go: choose }}>
-          {canEdit && current && (current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (
+          {!current ? <button className="button" disabled={busy} onClick={() => change(() => submitForReview(id))}>{saving && <Spinner />}Submit for review</button>
+            : current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (
             <>
               <button type="button" className={current.claim ? "button quiet" : "button"} disabled={busy} onClick={() => edit(current.section!)}>Edit it</button>
               {current.claim && current.section !== "next_steps" && (
@@ -256,9 +283,51 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                   onClick={() => write(current.section!, `Take out “${current.claim}”. It isn't in the notes. Don't replace it with another figure.`)}>Rewrite without it</button>
               )}
             </>
-          ))}
+          )}
         </ActionBar>
-      ))}
+      ) : decide ? (
+        <ActionBar title={asking ? "Send it back" : written > 0 ? `${written} ${written === 1 ? "note" : "notes"} ready to send` : status === "approved" ? "Approved" : "Read it, then decide"}
+          done={status === "approved" && !asking && written === 0}
+          message={asking ? "The salesperson sees your notes beside each section."
+            : written > 0 ? "Remove your notes if you'd rather approve it."
+            : status === "approved" ? "You can still ask for changes until it's sent."
+            : mustFix.length > 0 ? `It can't be approved yet: ${mustFix[0].message}` : "To ask for a change, add a note beside a section."}
+          form={asking && (
+            <div className="field">
+              <label htmlFor="comment">What should change overall?{written > 0 && " (optional)"}</label>
+              <textarea id="comment" autoFocus rows={2} maxLength={2000} value={comment} disabled={busy} onChange={(e) => setComment(e.target.value)} />
+            </div>
+          )}>
+          {asking ? (
+            <>
+              <button className="button quiet" disabled={busy} onClick={() => { setAsking(false); setComment(""); setProblem(""); }}>Cancel</button>
+              <button className="button" disabled={busy || (written === 0 && !comment.trim())}
+                onClick={() => change(() => askForChanges(id, decide, { comment, notes: notes as Record<string, string> }))}>{saving && <Spinner />}Request changes</button>
+            </>
+          ) : (
+            <>
+              <button className={written > 0 ? "button" : "button quiet"} disabled={busy} onClick={() => setAsking(true)}>Ask for changes</button>
+              {status === "in_review" && written === 0 && (
+                <button className="button" disabled={busy || mustFix.length > 0} onClick={() => change(() => approve(id, decide))}>{saving && <Spinner />}Approve</button>
+              )}
+            </>
+          )}
+        </ActionBar>
+      ) : status === "in_review" ? (
+        <ActionBar title="With a colleague" message={mine ? "The text is locked while they read it." : "Waiting for an approver to read it."}>
+          {mine && <button className="button quiet" disabled={busy} onClick={() => change(() => takeBack(id, "in_review"))}>{saving && <Spinner />}Take it back</button>}
+        </ActionBar>
+      ) : status === "approved" ? (
+        <ActionBar done title={confirming ? "Cancel the approval?" : "Approved"}
+          message={confirming ? "A colleague will need to approve it again after your change." : "This exact text is cleared for the client."}>
+          {mine && (confirming ? (
+            <>
+              <button className="button quiet" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
+              <button className="button" disabled={busy} onClick={() => change(() => takeBack(id, "approved"))}>{saving && <Spinner />}Reopen it</button>
+            </>
+          ) : <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>)}
+        </ActionBar>
+      ) : null)}
     </div>
   );
 }

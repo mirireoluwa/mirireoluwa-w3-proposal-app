@@ -24,9 +24,10 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
 
   const intake = toIntake(data);
   const status = data.status as Status;
+  const materials = await loadMaterials(supabase, id);
   if (data.owner_id === member.id && ["draft", "changes_requested"].includes(status)) {
     return <IntakeForm key={data.id} clientKey={data.client_key} id={data.id} version={data.lock_version} initial={intake}
-      materials={await loadMaterials(supabase, id)} />;
+      materials={materials} />;
   }
 
   return (
@@ -36,7 +37,14 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>
         ))}
-      </dl></div>
+      </dl>
+      {materials.length > 0 && (
+        <section className="panel" aria-labelledby="material-title">
+          <h2 id="material-title">Supporting material</h2>
+          <ul className="rows">{materials.map((m) => <li key={m.id} className="material"><details><summary>{m.name}</summary><p className="material-text" tabIndex={0}>{m.body}</p></details></li>)}</ul>
+        </section>
+      )}
+      </div>
     </>
   );
 }

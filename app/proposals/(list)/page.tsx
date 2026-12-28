@@ -83,14 +83,14 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
         views={[{ href: "/proposals", label: "All", current: !stage }, ...stages.map((s) => ({ href: `/proposals?stage=${s.key}`, label: s.label, current: s.key === stage?.key }))]}
         side={<div className="topbar-side">
           <span className="updated">Updated {time.format(now)} WAT</span>
-          {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="plus" />New proposal</Link>}
+          {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="filePlus" />New proposal</Link>}
         </div>} />
       <div className="content enter">
         {total === 0 ? (
           <section className="panel empty">
             <h2>{canWrite ? "Your first proposal starts with a call" : "Nothing to review yet"}</h2>
             <p>{canWrite ? "Add the notes from your last client call and Claude will write the first draft." : "Proposals appear here once a salesperson submits them."}</p>
-            {canWrite && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="plus" />New proposal</Link>}
+            {canWrite && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="filePlus" />New proposal</Link>}
           </section>
         ) : !filtered && (
           <>

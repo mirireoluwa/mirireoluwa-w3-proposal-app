@@ -12,8 +12,8 @@ const ROLE_NAMES: Record<Role, string> = { salesperson: "Salesperson", approver:
 
 export function SideNav({ email, role }: { email: string; role: Role }) {
   const path = usePathname();
-  const links = [{ href: "/proposals", label: "Proposals", icon: "file" as "file" | "plus" }];
-  if (role !== "approver") links.push({ href: "/proposals/new", label: "New proposal", icon: "plus" });
+  const links = [{ href: "/proposals", label: "Proposals", icon: "file" as "file" | "filePlus" }];
+  if (role !== "approver") links.push({ href: "/proposals/new", label: "New proposal", icon: "filePlus" });
   return (
     <header className="side">
       <Link href="/proposals" className="side-brand"><Brand /></Link>

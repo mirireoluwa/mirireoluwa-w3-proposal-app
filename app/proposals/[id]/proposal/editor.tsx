@@ -138,10 +138,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                 <h2 id={`title-${key}`}>{title}</h2>
                 {canEdit && !open && (
                   <span className="section-tools">
-                    <button className="button ghost small" disabled={busy} aria-label={`Edit ${title}`}
-                      onClick={() => edit(key)}><Icon name="pencil" />Edit</button>
-                    {key !== "next_steps" && <button className="button ghost small" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
-                      onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}><Icon name="refresh" />Rewrite</button>}
+                    <button className="button ghost small icon-only" data-tip="Edit" disabled={busy} aria-label={`Edit ${title}`}
+                      onClick={() => edit(key)}><Icon name="pencil" /></button>
+                    {key !== "next_steps" && <button className="button ghost small icon-only" data-tip="Rewrite" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
+                      onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}><Icon name="wand" /></button>}
                   </span>
                 )}
               </div>

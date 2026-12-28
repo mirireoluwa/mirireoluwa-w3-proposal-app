@@ -100,7 +100,7 @@
   --layout-wide: 81rem;   /* 1296: apps, dashboards, marketing */
   --layout-narrow: 54rem; /* 864: articles, long forms */
   --layout-measure: 65ch;
-  --layout-side: 16.25rem; /* project: 260, side navigation */
+  --layout-side: 17rem; /* project: 272, a 260 sidebar and the 12 it floats in */
   --layout-head: 4rem;    /* project: the part of the top bar that stays on screen */
   --layout-gap: var(--space-150); /* project: 12, and 20 from 768: between panels */
   --layout-label: 12rem;  /* project: section titles beside their text */

@@ -242,7 +242,18 @@ for (const ready of [true, false]) test(`a slow page shows ${ready ? "a placehol
   });
   await row.click();
   await expect(ready ? page.getByText("Loading", { exact: true }) : row.locator(".pending")).toBeAttached({ timeout: 1400 });
-  await expect(page.getByLabel("Company name")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to proposals" })).toBeVisible();
+});
+
+test("on a phone, a long price leaves room for the company name, and every filter is on screen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await page.goto("/proposals?q=Harbour");          // "₦3,200,000, half at the start and half at handover"
+  const row = page.locator(".rows a").first();
+  await expect(row).toContainText("half at the start");
+  await expect.poll(async () => (await row.locator("strong").boundingBox())?.height ?? Infinity).toBeLessThan(60);
+  for (const filter of await page.getByRole("navigation", { name: "Filter by stage" }).getByRole("link").all()) await expect(filter).toBeInViewport({ ratio: 1 });
 });
 
 test("nothing keeps moving when the device asks for less motion", async ({ page }) => {

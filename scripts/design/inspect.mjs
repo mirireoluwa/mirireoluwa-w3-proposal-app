@@ -91,6 +91,11 @@ function audit(width) {
     if (m < 23.5) add('error', 'target-too-small', el, `${Math.round(r.width)}x${Math.round(r.height)}, minimum 24`);
     else if (m < 43.5) add('warn', 'target-small', el, `${Math.round(r.width)}x${Math.round(r.height)}, aim for 44 or more`);
   }
+  // Text squeezed into a sliver by its neighbours
+  for (const el of all.filter(ownText)) {
+    const words = el.textContent.trim(), box = el.getBoundingClientRect(), size = parseFloat(S.get(el).fontSize);
+    if (words.length >= 4 && box.width > 1 && box.width < size * 2.5 && box.height > size * 4) add('error', 'squashed-text', el, `${Math.round(box.width)}x${Math.round(box.height)} for "${words.slice(0, 30)}"`);
+  }
   // Contrast
   const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const rgba = c => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = '#000'; ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };

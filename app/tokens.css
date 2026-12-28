@@ -45,8 +45,8 @@
   --font-weight-medium: 500;
   --font-weight-bold: 700;
   --font-family-body: var(--font-instrument-sans), var(--font-public-sans), system-ui, sans-serif;
-  --font-family-mono: var(--font-dm-mono), ui-monospace, monospace; /* project: counts and codes */
-  --font-family-heading: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-family-mono: var(--font-accents), var(--font-dm-mono), ui-monospace, monospace; /* project: counts and codes */
+  --font-family-heading: var(--font-accents), var(--font-space-grotesk), system-ui, sans-serif;
 
   /* Colour roles: set the values per brand, keep the names */
   --color-surface: #ffffff;

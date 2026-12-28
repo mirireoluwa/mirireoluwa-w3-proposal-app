@@ -1,5 +1,5 @@
 -- Mirireoluwa — Week 3 proposal app: 16 sample proposals, one for each stage and edge case.
--- Made by dev/demo-data/build.ts. Run after 003_approval.sql, in the Supabase SQL editor.
+-- Made by dev/demo-data/build.mjs. Run after 003_approval.sql, in the Supabase SQL editor.
 -- Safe to run again: it puts the samples back to how they started, and touches nothing else.
 -- To remove them, run:  delete from public.proposals where id::text like 'd0d0d0d0-0000-4000-8000-%';
 --

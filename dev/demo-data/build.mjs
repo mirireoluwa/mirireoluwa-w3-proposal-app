@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { CASES, SALESPERSON } from "./cases.ts";
 
 const NEXT = "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. You can reach us with any questions.\n\nLooking forward to working together.";
-const id = (n: number) => `d0d0d0d0-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const id = (n) => `d0d0d0d0-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const cases = CASES.map((c, i) => ({ ...c, id: id(i + 1), text: c.text && { ...c.text, next_steps: NEXT } }));
 
 writeFileSync(new URL("../../supabase/demo-data.sql", import.meta.url), `-- Mirireoluwa — Week 3 proposal app: ${CASES.length} sample proposals, one for each stage and edge case.

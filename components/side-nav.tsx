@@ -7,7 +7,6 @@ import { Brand } from "./brand";
 import { Icon } from "./icon";
 import { FormButton, LinkPending } from "./motion";
 import { NewProposalLink } from "./new-proposal-link";
-import { Notifications } from "./notifications";
 
 const ROLE_NAMES: Record<Role, string> = { salesperson: "Salesperson", approver: "Approver", admin: "Admin" };
 
@@ -20,7 +19,7 @@ export function SideNav({ email, role }: { email: string; role: Role }) {
         <p className="eyebrow">Workspace</p>
         <Link href="/proposals" aria-current={path === "/proposals" ? "page" : undefined}><Icon name="file" />Proposals<LinkPending /></Link>
         {role !== "approver" && <NewProposalLink current={path.startsWith("/proposals/new")} />}
-        <Notifications />
+        <Link href="/proposals/activity" aria-current={path === "/proposals/activity" ? "page" : undefined}><Icon name="history" />Activity<LinkPending /></Link>
       </nav>
       <div className="side-foot">
         <p><b title={email}>{email}</b><small>{ROLE_NAMES[role]}</small></p>

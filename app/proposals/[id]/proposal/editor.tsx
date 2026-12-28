@@ -294,6 +294,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
               </ul>
             </details>
           )}
+          <Link className="button ghost small" href={`/proposals/activity?proposal=${id}`}><Icon name="history" />See all activity</Link>
           {version.cost.length > 0 && <ul className="badges" aria-label="How this version was written">{version.cost.map((c) => <li key={c} className="badge">{c}</li>)}</ul>}
           {canEdit && !open && (confirming ? (
             <div className="stack">

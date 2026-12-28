@@ -6,10 +6,11 @@ import { RememberList } from "@/components/back-link";
 import { Icon } from "@/components/icon";
 import { LinkPending } from "@/components/motion";
 import { NewProposalLink } from "@/components/new-proposal-link";
+import { Pager, pageNumber } from "@/components/pager";
 import { Monogram } from "@/components/monogram";
 import { StatusLabel } from "@/components/status-label";
 import { TopBar } from "@/components/top-bar";
-import { todayInLagos } from "@/lib/intake";
+import { time, when } from "@/lib/when";
 import { requireMember, type Role } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
 import { STAGES, STATUS, type Status } from "@/lib/status";
@@ -24,17 +25,6 @@ const NEXT: Record<Role, { key: string; title: string }[]> = {
   approver: [{ key: "review", title: "Waiting for you" }, { key: "approved", title: "Approved, not sent" }],
   admin: [{ key: "writing", title: "Being written longest" }, { key: "review", title: "Waiting for review" }],
 };
-const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" });
-const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
-
-function when(iso: string, now: Date) {
-  const date = new Date(iso);
-  const on = todayInLagos(date);
-  if (on === todayInLagos(now)) return `Today, ${time.format(date)}`;
-  if (on === todayInLagos(new Date(now.getTime() - 86_400_000))) return `Yesterday, ${time.format(date)}`;
-  return day.format(date);
-}
-
 const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
 /** Once a proposal has been submitted, people come for its text, not the notes behind it. */
 const openAt = (p: { id: string; status: string }) => `/proposals/${p.id}${p.status === "draft" ? "" : "/proposal"}`;
@@ -65,7 +55,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const stage = STAGES.find((s) => s.key === params.stage);
   const q = cleanSearch(params.q);
-  const page = Math.min(Math.max(Math.floor(Number(params.page)) || 1, 1), 10_000);
+  const page = pageNumber(params.page);
   /** The same filter and search, on another page. */
   const pageAt = (n: number) => {
     const query = new URLSearchParams({ ...(stage && { stage: stage.key }), ...(q && { q }), ...(n > 1 && { page: String(n) }) }).toString();
@@ -90,7 +80,6 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   const canWrite = member.role !== "approver";
   const now = new Date();
 
-  const pages = Math.ceil((matches ?? 0) / PER_PAGE);
   const filtered = Boolean(stage || q);
 
   return (
@@ -195,14 +184,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 </ul>
               </>
             )}
-            {pages > 1 && (
-              <nav className="pager" aria-label="Pages of proposals">
-                <p aria-live="polite">{(page - 1) * PER_PAGE + 1}–{(page - 1) * PER_PAGE + data.length} of {matches}</p>
-                {/* The list stays where it is on screen, so the buttons don't move away from the pointer. */}
-                {page > 1 ? <Link className="button ghost small" href={pageAt(page - 1)} scroll={false}>Previous<LinkPending /></Link> : <button type="button" className="button ghost small" disabled>Previous</button>}
-                {page < pages ? <Link className="button ghost small" href={pageAt(page + 1)} scroll={false}>Next<LinkPending /></Link> : <button type="button" className="button ghost small" disabled>Next</button>}
-              </nav>
-            )}
+            <Pager label="Pages of proposals" page={page} perPage={PER_PAGE} shown={data.length} total={matches ?? 0} href={pageAt} />
           </section>
         )}
       </div>

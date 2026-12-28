@@ -224,15 +224,24 @@ test("the password can be shown and hidden, and is hidden again on sign-in", asy
   await expect(password).toHaveAttribute("type", "password");
 });
 
-test("a slow page shows a placeholder, then the page", async ({ page }) => {
+// The placeholder is fetched when a row comes into view. A row clicked before that shows a moving line instead.
+for (const ready of [true, false]) test(`a slow page shows ${ready ? "a placeholder" : "a moving line on the row"}, then the page`, async ({ page }) => {
   await signIn(page, "sales");
   await expect(page).toHaveURL(/\/proposals$/);
+  const prefetch = (headers: Record<string, string>) => Boolean(headers["next-router-prefetch"]);
+  if (!ready) {
+    await page.route((url) => url.searchParams.has("_rsc"), (route) => (prefetch(route.request().headers()) ? route.abort() : route.fallback()));
+    await page.reload();
+  }
+  const row = page.locator(".rows a").filter({ hasText: "Draft" }).first();
+  await row.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
   await page.route((url) => url.searchParams.has("_rsc"), async (route) => {
-    if (!route.request().headers()["next-router-prefetch"]) await new Promise((done) => setTimeout(done, 1500));
-    await route.continue().catch(() => {});
+    if (!prefetch(route.request().headers())) await new Promise((done) => setTimeout(done, 1500));
+    await route.fallback().catch(() => {});
   });
-  await page.locator(".rows a").filter({ hasText: "Draft" }).first().click();
-  await expect(page.getByText("Loading", { exact: true })).toBeAttached();
+  await row.click();
+  await expect(ready ? page.getByText("Loading", { exact: true }) : row.locator(".pending")).toBeAttached({ timeout: 1400 });
   await expect(page.getByLabel("Company name")).toBeVisible();
 });
 

@@ -21,6 +21,11 @@ The bell shows each person what concerns them, and never their own actions.
 
 The database writes the notification in the same step as the change it is about. If a colleague deals with a review first, the notice disappears for the others. The app looks for news every minute while the tab is in view. Live updates would be faster, but they need a connection that stays open for every person, and a minute is soon enough here.
 
+News that arrives while someone is working pops up for eight seconds, and stays as long as the pointer or keyboard is on it. The first look after opening the app never pops up, because that news isn't new.
+
+## Activity log
+Every step on a proposal is listed on the Activity page, with a filter for problems only. Each problem has a reference number. The technical detail behind it stays in the database, where an admin can look it up by that number, so it never shows on screen.
+
 ## Edge cases covered
 
 | Case | What happens |

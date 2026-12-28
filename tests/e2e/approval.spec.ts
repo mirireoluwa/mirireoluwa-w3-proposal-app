@@ -202,6 +202,7 @@ test("the bell tells each person when a proposal needs them", async ({ page, bro
 
   // The salesperson's tab was in the background and looks again when it comes back.
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("status").getByRole("link", { name: new RegExp(company) })).toContainText("Approved, ready to send");   // the pop-up
   await expect(bell(page)).toHaveAccessibleName(/unread/);
   await bell(page).click();
   const list = page.getByRole("dialog", { name: "Notifications" });
@@ -210,4 +211,29 @@ test("the bell tells each person when a proposal needs them", async ({ page, bro
   await expect(bell(page)).toHaveAccessibleName("Notifications");
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
+});
+
+test("the activity log shows what happened, to the people it concerns", async ({ page, browser }) => {
+  const company = `Overloaded ${Date.now()}`;                       // the stand-in for Claude fails on this name
+  await expect(draft(page, company)).rejects.toThrow();
+  const id = page.url().match(/proposals\/([0-9a-f-]{36})/)![1];
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Activity", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Problems", exact: true }).click();
+  await expect(page).toHaveURL(/show=problems/);
+  await expect(page.locator(".log li").filter({ hasText: company }).first()).toContainText(/Problem:.*reference \d+/);
+  await expect(page.locator(".log li").filter({ hasNotText: "reference" })).toHaveCount(0);
+
+  await page.goto(`/proposals/activity?proposal=${id}`);
+  await expect(page.locator(".log li").first()).toContainText(company);
+  const names = await page.locator(".log li .note a").allTextContents();
+  expect(new Set(names)).toEqual(new Set([company]));
+
+  // Someone else sees nothing about it, and odd addresses are harmless.
+  const stranger = await (await browser.newContext()).newPage();
+  await signIn(stranger, "sales2");
+  await stranger.goto(`/proposals/activity?proposal=${id}`);
+  await expect(stranger.getByRole("heading", { name: "Nothing yet" })).toBeVisible();
+  await stranger.goto("/proposals/activity?proposal=x'--&page=9999&show=zzz");
+  await expect(stranger.locator(".log li").first()).toBeVisible();
 });

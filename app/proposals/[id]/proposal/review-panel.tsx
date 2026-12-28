@@ -15,12 +15,12 @@ export function ReviewPanel({ status, steps, asked, deciding }: { status: Status
   const count = asked ? Object.keys(asked.notes).length : 0;
   const now = status === "in_review" ? { tone: "lavender", title: deciding ? "Waiting for you" : "With a colleague" }
     : status === "changes_requested" ? { tone: "yellow", title: "Changes requested" }
-    : status === "approved" ? { tone: "mint", title: "Approved" } : { tone: undefined, title: "Review" };
+    : latest.action === "approved" ? { tone: "mint", title: "Approved" } : { tone: undefined, title: "Review" };
   return (
     <section className="panel" data-tone={now.tone} aria-labelledby="review-title">
       <h2 id="review-title">{now.title}</h2>
       <p className="note">{DID[latest.action] === now.title ? "By" : `${DID[latest.action]} by`} {latest.by}, {latest.when}</p>
-      {asked && status !== "approved" && (
+      {asked && latest.action !== "approved" && (
         <>
           {asked.comment && <blockquote>{asked.comment}</blockquote>}
           {count > 0 && <p>{count === 1 ? "1 note beside its section." : `${count} notes beside their sections.`}</p>}

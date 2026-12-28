@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { LinkPending } from "@/components/motion";
 import { NewProposalLink } from "@/components/new-proposal-link";
@@ -8,6 +9,7 @@ import { Monogram } from "@/components/monogram";
 import { StatusLabel } from "@/components/status-label";
 import { TopBar } from "@/components/top-bar";
 import { todayInLagos } from "@/lib/intake";
+import { settleIfStuck } from "@/lib/delivery";
 import { requireMember, type Role } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
 import { STAGES, STATUS, type Status } from "@/lib/status";
@@ -74,6 +76,8 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   ]);
   const failed = error ?? counts.find((c) => c.error)?.error;
   if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
+  const sending = data.filter((p) => p.status === "sending").map((p) => p.updated_at).sort()[0];
+  if (sending && await settleIfStuck(supabase, sending)) redirect(`/proposals${stage ? `?stage=${stage.key}` : ""}`);
   const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
   const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const canWrite = member.role !== "approver";

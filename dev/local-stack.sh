@@ -31,6 +31,8 @@ docker run -d --name w3-rest --network host -e PGRST_DB_URI="postgres://authenti
 nohup node dev/router.mjs >/tmp/w3-router.log 2>&1 &
 pkill -f dev/fake-claude.mjs || true
 nohup node dev/fake-claude.mjs >/tmp/w3-fake-claude.log 2>&1 &
+pkill -f dev/fake-mail.mjs || true
+nohup node dev/fake-mail.mjs >/tmp/w3-fake-mail.log 2>&1 &
 sleep 1
 for who in sales sales2 approver admin norole; do
   curl -fs http://127.0.0.1:54321/auth/v1/signup -H 'content-type: application/json' -d "{\"email\":\"$who@test.local\",\"password\":\"local-only-$who\"}" >/dev/null

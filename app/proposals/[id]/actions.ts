@@ -2,7 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { problem } from "@/lib/api";
+import { clientEmail, mayEmail } from "@/lib/email";
+import { appUrl, mailAllowed, mailSettings, SetupError } from "@/lib/env";
 import { loadProposal } from "@/lib/load";
+import { sendMail, type Outcome } from "@/lib/mail";
 import { pdfProblem, renderPdf } from "@/lib/pdf/render";
 import { cleanText, isSection, MAX_SECTION, type Sections } from "@/lib/proposal";
 import type { ClientProposal } from "@/lib/share";
@@ -65,7 +68,7 @@ export async function submitForReview(id: string): Promise<Result> {
       : pdfProblem(clientView(row, version.sections)) ?? { p_version: version.number, p_lock_version: row.lock_version, p_materials: materials.map((m) => m.id) },
   });
 }
-export async function takeBack(id: string, from: "in_review" | "approved"): Promise<Result> {
+export async function takeBack(id: string, from: "in_review" | "approved" | "send_failed" | "sent"): Promise<Result> {
   return run("take_back", { p_proposal_id: id, p_from: from }, { messages: { not_in_review: "A colleague has just decided on this proposal. Reload to see what they said." } });
 }
 
@@ -84,23 +87,64 @@ export async function askForChanges(id: string, fingerprint: string, request: z.
 }
 
 /** The PDF is made once here, so a client never gets a link to a proposal whose PDF doesn't work. */
+async function clientReady({ row, version }: Loaded): Promise<string | Record<string, unknown>> {
+  if (!version || !row.approved_fingerprint) return problem("not_approved");
+  const view = clientView(row, version.sections);
+  const wrong = pdfProblem(view);
+  if (wrong) return wrong;
+  try {
+    await renderPdf(view);
+  } catch (error) {
+    console.error("The PDF check failed", error);
+    return problem("bad_pdf");
+  }
+  return {};
+}
 export async function makeClientLink(id: string): Promise<Result> {
-  return run("create_share", { p_proposal_id: id }, {
-    check: async ({ row, version }) => {
-      if (!version || !row.approved_fingerprint) return problem("not_approved");
-      const view = clientView(row, version.sections);
-      const wrong = pdfProblem(view);
-      if (wrong) return wrong;
-      try {
-        await renderPdf(view);
-      } catch (error) {
-        console.error("The PDF check failed", error);
-        return problem("bad_pdf");
-      }
-      return {};
-    },
-  });
+  return run("create_share", { p_proposal_id: id }, { check: clientReady });
 }
 export async function closeClientLink(id: string): Promise<Result> {
   return run("close_share", { p_proposal_id: id });
+}
+
+/** Everything that can be checked is checked before the send is claimed. After that there is one try, and its outcome is written down. */
+export async function sendToClient(id: string, fingerprint: string): Promise<Result> {
+  let claimed = false;
+  try {
+    if (!Id.safeParse(id).success || typeof fingerprint !== "string") return { ok: false, message: problem("not_found") };
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getClaims();
+    if (!auth) return { ok: false, message: "You've been signed out. Sign in again in a new tab, then try again." };
+    const proposal = await loadProposal(supabase, id);
+    if (!proposal) return { ok: false, message: problem("not_found") };
+    mailSettings();                               // a missing setting stops here, by name
+    if (!mayEmail(proposal.row.client_email, mailAllowed())) {
+      return { ok: false, message: "This test version only emails addresses on its list, and this one isn't there. Copy the client link instead." };
+    }
+    const ready = await clientReady(proposal);
+    if (typeof ready === "string") return { ok: false, message: ready };
+
+    const { data: claim, error } = await supabase.rpc("start_delivery", { p_proposal_id: id, p_fingerprint: fingerprint });
+    if (error) throw error;
+    if (!claim.ok) return { ok: false, message: claim.code === "stale" ? "This proposal changed since you opened it. Reload and look again before you send it." : problem(claim.code) };
+    claimed = true;
+    const result: Outcome = await sendMail({ id: claim.delivery_id, to: claim.client_email, ...clientEmail(claim, `${appUrl()}/p/${claim.token}`) });
+
+    // If this can't be written down, the proposal becomes "not confirmed" after two minutes. It is never sent again by itself.
+    const answer = { p_delivery_id: claim.delivery_id, p_outcome: result.outcome, p_reason: result.reason, p_detail: result.detail ?? null };
+    const saved = await supabase.rpc("finish_delivery", answer);
+    if (saved.error && (await supabase.rpc("finish_delivery", answer)).error) throw saved.error;
+    revalidatePath("/proposals", "layout");
+    return { ok: true };                          // sent or not, the page now says which
+  } catch (error) {
+    console.error("sendToClient failed", error);
+    if (claimed) {
+      revalidatePath("/proposals", "layout");
+      return { ok: false, message: "The email may have gone out, but the app couldn't record it. Don't send it again yet. This page will ask you about it in two minutes." };
+    }
+    return { ok: false, message: error instanceof SetupError ? `Email isn't set up yet. ${error.message}` : "Nothing was sent. Try again." };
+  }
+}
+export async function resolveDelivery(id: string, arrived: boolean): Promise<Result> {
+  return run("resolve_delivery", { p_proposal_id: id, p_arrived: arrived === true });
 }

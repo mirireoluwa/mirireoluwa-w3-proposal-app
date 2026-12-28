@@ -15,6 +15,14 @@ export const supabaseKey = () => need("SUPABASE_PUBLISHABLE_KEY");
 /** Where clients reach the app. Vercel sets the first one by itself, always to the public address. */
 export const appUrl = () => (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
+/** The mail account. An app password is shown with spaces, which aren't part of it. MAIL_HOST and MAIL_PORT are only set for local tests. */
+export const mailSettings = () => ({
+  user: need("GMAIL_ADDRESS"), pass: need("GMAIL_APP_PASSWORD").replace(/\s/g, ""),
+  host: process.env.MAIL_HOST?.trim() || "smtp.gmail.com", port: Number(process.env.MAIL_PORT) || 465,
+});
+/** Who this version may email: addresses with commas between them, or * for everyone. Nobody until it is set. */
+export const mailAllowed = () => need("MAIL_ALLOWED");
+
 /** Dollars per million tokens. Adding a model here is what makes it allowed. */
 const PRICES = {
   "claude-sonnet-5-6": { input: 2, output: 10 },

@@ -9,7 +9,7 @@ import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import type { Status } from "@/lib/status";
-import { approve, askForChanges, closeClientLink, makeClientLink, restoreVersion, saveSection, submitForReview, takeBack } from "../actions";
+import { approve, askForChanges, closeClientLink, makeClientLink, resolveDelivery, restoreVersion, saveSection, sendToClient, submitForReview, takeBack } from "../actions";
 import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 
 export type VersionRow = { number: number; what: string; when: string };
@@ -21,6 +21,10 @@ type Props = {
   steps: ReviewStep[]; asked: Asked | null;
   /** The client's private link, once it is made. Only the person who sends it has it. */
   link: { url: string; until: string } | null;
+  /** The email about to go out, for the salesperson to read first. */
+  mail: { to: string; subject: string; text: string; fingerprint: string } | null;
+  /** The last email that was sent, or tried. */
+  delivery: { to: string; reason: string; when: string } | null;
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
@@ -33,7 +37,7 @@ const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link }: Props) {
+export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -41,6 +45,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
   const [undo, setUndo] = useState<Undo | null>(null);
   const [problem, setProblem] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const [step, setStep] = useState(0);
   // An approver's notes, before they are sent. A section is in here once its note is opened.
   const [notes, setNotes] = useState<Partial<Sections>>({});
@@ -50,11 +55,12 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
 
   // Started in another tab, or before a reload: check back until it's done.
   const elsewhere = running && !writing;
+  const waiting = elsewhere || status === "sending";
   useEffect(() => {
-    if (!elsewhere) return;
+    if (!waiting) return;
     const timer = setInterval(() => router.refresh(), 4000);
     return () => clearInterval(timer);
-  }, [elsewhere, router]);
+  }, [waiting, router]);
 
   // Warn before a reload or a closed tab throws away typing.
   const written = Object.values(notes).filter((n) => n.trim()).length;
@@ -98,7 +104,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
     setSaving(true);
     setProblem("");
     const result = await action().catch(() => ({ ok: false as const, message: "That wasn't saved. Check your connection and try again." }));
-    if (result.ok) { setOpen(null); setUndo(null); setConfirming(false); router.refresh(); } else setProblem(result.message);
+    if (result.ok) { setOpen(null); setUndo(null); setConfirming(false); setPreviewing(false); router.refresh(); } else setProblem(result.message);
     setSaving(false);
   }
 
@@ -216,15 +222,25 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
 
       <aside className="aside" aria-label="About this draft">
         <ReviewPanel status={status} steps={steps} asked={asked} deciding={Boolean(decide)} />
-        {link && (
+        {(link || (mail && status === "approved")) && (
           <section className="panel" data-tone="mint" aria-labelledby="link-title">
             <h2 id="link-title">Client link</h2>
-            <p className="note">Shows only the approved text. Works until {link.until}.</p>
-            <div className="actions">
-              <CopyButton label="Copy link" text={link.url} />
-              <a className="button ghost small" href={`${link.url}/pdf`}><Icon name="download" />PDF</a>
-              <button className="button ghost small" disabled={busy} onClick={() => change(() => closeClientLink(id))}>Close link</button>
-            </div>
+            {link ? (
+              <>
+                <p className="note">Shows only the approved text. Works until {link.until}.</p>
+                <div className="actions">
+                  <CopyButton label="Copy link" text={link.url} />
+                  <a className="button ghost small" href={link.url} target="_blank" rel="noreferrer"><Icon name="out" />Open client page</a>
+                  <a className="button ghost small" href={`${link.url}/pdf`}><Icon name="download" />PDF</a>
+                  {status !== "sending" && <button className="button ghost small" disabled={busy} onClick={() => change(() => closeClientLink(id))}>Close link</button>}
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="note">The email makes one. Make it yourself to send it another way.</p>
+                <div className="actions"><button className="button ghost small" disabled={busy} onClick={() => change(() => makeClientLink(id))}>Make client link</button></div>
+              </>
+            )}
           </section>
         )}
         <section className="panel" data-tone={mustFix.length === 0 ? "mint" : "coral"} aria-labelledby="checked-title">
@@ -340,21 +356,50 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
         <ActionBar title="With a colleague" message={mine ? "The text is locked while they read it." : "Waiting for an approver to read it."}>
           {mine && <button className="button quiet" disabled={busy} onClick={() => change(() => takeBack(id, "in_review"))}>{saving && <Spinner />}Take it back</button>}
         </ActionBar>
-      ) : status === "approved" ? (
-        <ActionBar done title={confirming ? "Cancel the approval?" : "Approved"}
-          message={confirming ? `A colleague will need to approve it again.${link ? " The client link stops working." : ""}` : "This exact text is cleared for the client."}>
-          {mine && (confirming ? (
-            <>
-              <button className="button quiet" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
-              <button className="button" disabled={busy} onClick={() => change(() => takeBack(id, "approved"))}>{saving && <Spinner />}Reopen it</button>
-            </>
-          ) : (
+      ) : confirming && mine ? (
+        <ActionBar title={status === "sent" ? "Write a new version?" : "Cancel the approval?"}
+          message={`A colleague will need to approve it again.${link ? " The client link stops working." : ""}`}>
+          <button className="button quiet" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
+          <button className="button" disabled={busy} onClick={() => change(() => takeBack(id, status as "approved" | "send_failed" | "sent"))}>{saving && <Spinner />}Reopen it</button>
+        </ActionBar>
+      ) : previewing && mail ? (
+        <ActionBar title={saving ? "Sending…" : `Send to ${mail.to}?`} message={saving ? "Keep this page open." : "This can't be undone."} form={(
+          <dl className="mail">
+            <div><dt>Subject</dt><dd>{mail.subject}</dd></div>
+            <div><dt>Message</dt><dd tabIndex={0}>{mail.text}</dd></div>
+          </dl>
+        )}>
+          <button className="button quiet" disabled={busy} onClick={() => { setPreviewing(false); setProblem(""); }}>Cancel</button>
+          <button className="button" disabled={busy} onClick={() => change(async () => {
+              const result = await sendToClient(id, mail.fingerprint);
+              if (!result.ok) router.refresh();          // another tab may have sent it
+              return result;
+            })}>{saving ? <Spinner /> : <Icon name="send" />}Send email</button>
+        </ActionBar>
+      ) : status === "approved" || status === "send_failed" ? (
+        <ActionBar done={status === "approved"} title={status === "approved" ? "Approved" : "Not sent"}
+          message={status === "approved" ? "This exact text is cleared for the client." : delivery?.reason || "The email didn't go out."}>
+          {mail && (
             <>
               <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>
-              {link ? <a className="button" href={link.url} target="_blank" rel="noreferrer">Open client page</a>
-                : <button className="button" disabled={busy} onClick={() => change(() => makeClientLink(id))}>{saving && <Spinner />}Make client link</button>}
+              <button className="button" disabled={busy} onClick={() => setPreviewing(true)}>{status === "approved" ? "Send to client" : "Try again"}</button>
             </>
-          ))}
+          )}
+        </ActionBar>
+      ) : status === "sending" ? (
+        <ActionBar title="Sending" message={`On its way to ${delivery?.to ?? "the client"}.`}><Spinner /></ActionBar>
+      ) : status === "send_unconfirmed" ? (
+        <ActionBar title="Did the email go out?" message={`${delivery?.reason ?? ""} Look for it in the mail account's Sent folder.`.trim()}>
+          {mine && (
+            <>
+              <button className="button quiet" disabled={busy} onClick={() => change(() => resolveDelivery(id, false))}>No, it isn&apos;t there</button>
+              <button className="button" disabled={busy} onClick={() => change(() => resolveDelivery(id, true))}>{saving && <Spinner />}Yes, it&apos;s there</button>
+            </>
+          )}
+        </ActionBar>
+      ) : status === "sent" ? (
+        <ActionBar done title="Sent" message={delivery ? `To ${delivery.to}, ${delivery.when}` : "The client has it."}>
+          {mine && <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>}
         </ActionBar>
       ) : null)}
     </div>

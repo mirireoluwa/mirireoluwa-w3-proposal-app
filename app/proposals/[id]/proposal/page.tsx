@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
+import { settleIfStuck } from "@/lib/delivery";
+import { clientEmail } from "@/lib/email";
 import { appUrl } from "@/lib/env";
 import { checkIntake } from "@/lib/intake";
 import { loadProposal } from "@/lib/load";
@@ -18,6 +20,11 @@ export const metadata: Metadata = { title: "Proposal" };
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long" });
 const STALE_CALL = 5 * 60 * 1000;
+
+function preview(row: Parameters<typeof clientEmail>[0]) {
+  const { subject, text } = clientEmail(row, "[private link]");
+  return { subject, text };
+}
 
 /** "claude-sonnet-5-6" reads better as "Sonnet 5.6". */
 const modelName = (id: string) => id.replace(/^claude-(\w)(\w*)-(\d+)-(\d+).*$/, (_, a, rest, major, minor) => `${a.toUpperCase()}${rest} ${major}.${minor}`);
@@ -36,18 +43,21 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [proposal, versions, calls, reviews, shares] = await Promise.all([
+  const [proposal, versions, calls, reviews, shares, deliveries] = await Promise.all([
     loadProposal(supabase, id),
     supabase.from("proposal_versions").select("number, kind, changed, created_at").eq("proposal_id", id).order("number", { ascending: false }).limit(50),
     supabase.from("ai_calls").select("section, started_at").eq("proposal_id", id).eq("status", "running").limit(1),
     supabase.from("reviews").select("id, version_number, action, comment, notes, actor_id, actor_email, created_at").eq("proposal_id", id).order("id", { ascending: false }).limit(50),
     supabase.from("shares").select("token, fingerprint, expires_at").eq("proposal_id", id).is("closed_at", null).gt("expires_at", new Date().toISOString()).maybeSingle(),
+    supabase.from("deliveries").select("recipient, status, reason, started_at, finished_at").eq("proposal_id", id).order("started_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const failed = versions.error ?? calls.error ?? reviews.error ?? shares.error;
+  const failed = versions.error ?? calls.error ?? reviews.error ?? shares.error ?? deliveries.error;
   if (failed) throw new Error(`Opening proposal text failed: ${failed.code} ${failed.message}`);
   if (!proposal) notFound();
   const { row, intake, materials, version, review } = proposal;
 
+  const delivery = deliveries.data;
+  if (row.status === "sending" && delivery && await settleIfStuck(supabase, delivery.started_at)) row.status = "send_unconfirmed";
   const status = row.status as Status;
   const link = shares.data && shares.data.fingerprint === row.approved_fingerprint ? shares.data : null;
   const mine = row.owner_id === member.id;
@@ -80,6 +90,8 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         canEdit={mine && ["draft", "changes_requested"].includes(status)}
         decide={!mine && member.role !== "salesperson" && ["in_review", "approved"].includes(status) ? row.review_fingerprint : null}
         link={link ? { url: `${appUrl()}/p/${link.token}`, until: day.format(new Date(link.expires_at)) } : null}
+        delivery={delivery && ["sending", "sent", "send_failed", "send_unconfirmed"].includes(status) ? { to: delivery.recipient, reason: delivery.reason, when: when.format(new Date(delivery.finished_at ?? delivery.started_at)) } : null}
+        mail={mine && ["approved", "send_failed"].includes(status) && row.approved_fingerprint ? { to: row.client_email, fingerprint: row.approved_fingerprint, ...preview(row) } : null}
         ready={checkIntake(intake).blockers.length === 0}
         // eslint-disable-next-line react-hooks/purity -- read once per request on the server
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}

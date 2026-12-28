@@ -176,6 +176,7 @@ test("a filter clicked straight after signing in shows its list", async ({ brows
 });
 
 test("the list comes in pages of ten, and keeps its filter from page to page", async ({ page }) => {
+  test.slow();                                       // about a dozen full page loads
   await signIn(page, "sales2");
   await expect(page).toHaveURL(/\/proposals$/);
   await page.goto("/proposals?stage=writing");
@@ -254,6 +255,26 @@ test("on a phone, a long price leaves room for the company name, and every filte
   await expect(row).toContainText("half at the start");
   await expect.poll(async () => (await row.locator("strong").boundingBox())?.height ?? Infinity).toBeLessThan(60);
   for (const filter of await page.getByRole("navigation", { name: "Filter by stage" }).getByRole("link").all()) await expect(filter).toBeInViewport({ ratio: 1 });
+});
+
+test("on a phone, the icon bar moves between pages and makes way for the action bar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveCount(3);
+  await nav.getByRole("link", { name: "Activity" }).click();
+  await expect(page.getByRole("heading", { name: "Activity", level: 1 })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+  // The bar floats over the page, so the last button must be able to scroll clear of it.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const [next, bar] = [await page.getByRole("link", { name: "Next" }).boundingBox(), await nav.boundingBox()];
+  expect(next!.y + next!.height).toBeLessThan(bar!.y);
+  await nav.getByRole("link", { name: "New proposal" }).click();
+  await expect(page.getByLabel("Company name")).toBeVisible();
+  await expect(nav).toBeHidden();
+  await page.getByRole("link", { name: "Back to proposals" }).click();
+  await expect(nav).toBeVisible();
 });
 
 test("nothing keeps moving when the device asks for less motion", async ({ page }) => {

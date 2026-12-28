@@ -57,18 +57,25 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 .side .eyebrow { color: var(--color-text-on-dark-subtle); }
 .side nav .eyebrow, .side-foot p { display: none; }
 .side-brand { display: flex; }
-.side nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-200); }
-@media (max-width: 63.99rem) {
-  .side nav { order: 1; flex: 1 1 100%; column-gap: var(--space-150); }
-  .side nav .icon, .side-brand small { display: none; }
-  /* The list has its own New proposal button */
-  .side nav:has(> [aria-current][href="/proposals"]) > [href^="/proposals/new"] { display: none; }
-  .side-brand { min-width: var(--size-control); min-height: var(--size-control); }
-  .side-foot { margin-right: calc(var(--size-control) + var(--space-050)); }
-}
+.side nav { display: flex; }
 @media (max-width: 26rem) { .side-brand > span:last-child { display: none; } }
 .side nav > a { display: flex; align-items: center; gap: var(--space-100); min-height: var(--size-control); color: var(--color-text-on-dark-subtle); font-weight: var(--font-weight-medium); text-decoration: none; transition: color var(--duration-fast); }
 .side nav > a:hover, .side nav > a[aria-current] { color: var(--color-text-on-dark); }
+/* Small screens: a floating bar of icons at the bottom, within reach of a thumb. The words stay for screen readers */
+@media (max-width: 63.99rem) {
+  .side nav { position: fixed; bottom: max(var(--space-150), env(safe-area-inset-bottom)); left: 50%; z-index: 3; transform: translateX(-50%); gap: var(--space-050); padding: var(--space-075); border-radius: var(--radius-xlarge); background: var(--color-surface-dark); box-shadow: var(--shadow-overlay); }
+  .side nav[data-hidden] { display: none; }
+  .side nav > a { justify-content: center; width: var(--space-800); border-radius: var(--radius-large); }
+  .side nav > a > span:not(.pending) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .side nav > a .icon { width: var(--space-300); height: var(--space-300); }
+  .side nav > a[aria-current] { background: var(--color-surface); color: var(--color-text); }
+  .shell:has(.side nav:not([data-hidden])) .page { padding-bottom: var(--space-1000); }
+  /* The bar already has New proposal */
+  .topbar-side > .button[href^="/proposals/new"] { display: none; }
+  .side-brand small { display: none; }
+  .side-brand { min-width: var(--size-control); min-height: var(--size-control); }
+  .side-foot { margin-right: calc(var(--size-control) + var(--space-050)); }
+}
 @media (min-width: 64rem) {
   .shell { display: grid; grid-template-columns: min(var(--layout-side), 25vw) minmax(0, 1fr); }
   .side { position: sticky; top: var(--space-150); height: calc(100dvh - 2 * var(--space-150)); margin: var(--space-150) 0 var(--space-150) var(--space-150); overflow-y: auto; flex-flow: column; align-items: stretch; justify-content: start; gap: var(--space-100); padding: var(--space-300) var(--space-150) var(--space-250); }

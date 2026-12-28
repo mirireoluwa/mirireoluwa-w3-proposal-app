@@ -29,6 +29,8 @@ for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 "$DB" -f "$f";
 docker run -d --name w3-rest --network host -e PGRST_DB_URI="postgres://authenticator@127.0.0.1:$PORT/postgres" -e PGRST_DB_SCHEMAS=public \
   -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=$SECRET -e PGRST_SERVER_PORT=3001 postgrest/postgrest:v14.1 >/dev/null
 nohup node dev/router.mjs >/tmp/w3-router.log 2>&1 &
+pkill -f dev/fake-claude.mjs || true
+nohup node dev/fake-claude.mjs >/tmp/w3-fake-claude.log 2>&1 &
 sleep 1
 for who in sales sales2 approver admin norole; do
   curl -fs http://127.0.0.1:54321/auth/v1/signup -H 'content-type: application/json' -d "{\"email\":\"$who@test.local\",\"password\":\"local-only-$who\"}" >/dev/null

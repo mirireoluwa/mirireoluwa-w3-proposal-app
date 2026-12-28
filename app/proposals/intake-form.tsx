@@ -1,8 +1,13 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Findings } from "@/components/findings";
+import { ProposalSteps } from "@/components/proposal-steps";
 import { checkIntake, FIELDS, type FieldKey, type Finding, type Intake } from "@/lib/intake";
+import type { Material } from "@/lib/proposal";
 import { saveIntake, type Twin } from "./actions";
+import { Materials } from "./materials";
 
 type SaveState = "idle" | "waiting" | "saving" | "saved" | "stale" | "locked" | "signed_out" | "not_allowed" | "failed";
 const SAVE_DELAY = 1000;
@@ -28,11 +33,14 @@ const INPUTS: Partial<Record<FieldKey, { type: string; autoComplete?: string }>>
   salesperson_name: { type: "text", autoComplete: "name" },
 };
 
-export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake }) {
+export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake; materials: Material[] }) {
   const [fields, setFields] = useState(props.initial);
   const [touched, setTouched] = useState<Set<FieldKey>>(new Set());
   const [save, setSave] = useState<SaveState>(props.id ? "saved" : "idle");
   const [twin, setTwin] = useState<Twin | null>(null);
+  const [savedId, setSavedId] = useState(props.id);
+  const [leaving, setLeaving] = useState(false);
+  const router = useRouter();
 
   // Refs, not state: the save loop must always see the latest text and version.
   const latest = useRef(props.initial);
@@ -59,6 +67,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
       }
       row.current = { id: result.id, version: result.version };
       setTwin(result.twin);
+      setSavedId(result.id);
     }
     busy.current = false;
     setSave("saved");
@@ -91,6 +100,16 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
     if (!STOPPED.includes(save)) void flush();
   }
 
+  async function next() {
+    // The proposal page reads the notes from the database, so the last edits go there first.
+    // Leaving the last field has usually started a save already. Wait for that one instead of ignoring the click.
+    setLeaving(true);
+    await flush();
+    while (busy.current) await new Promise((done) => setTimeout(done, 100));
+    if (!dirty.current && row.current.id) router.push(`/proposals/${row.current.id}/proposal`);
+    else setLeaving(false);
+  }
+
   const result = checkIntake(fields);
   const errorFor = (key: FieldKey) =>
     touched.has(key) || props.initial[key] ? result.blockers.find((b) => b.field === key)?.message : undefined;
@@ -101,6 +120,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
         <h1>{fields.company_name.trim() || "New proposal"}</h1>
         <SaveLabel state={save} retry={flush} />
       </div>
+      {savedId && <ProposalSteps id={savedId} current="notes" />}
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
       {twin && (
         <p className="notice" data-tone="yellow" role="status">
@@ -108,6 +128,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
         </p>
       )}
       <div className="form-layout">
+        <div className="form">
         <form className="form" onSubmit={(e) => e.preventDefault()}>
           {GROUPS.map((group) => (
             <section key={group.id} aria-labelledby={`group-${group.id}`} className="form-group">
@@ -135,7 +156,9 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
             </section>
           ))}
         </form>
-        <CheckPanel {...result} />
+        <Materials id={savedId} items={props.materials} />
+        </div>
+        <CheckPanel {...result} next={next} leaving={leaving} />
       </div>
     </>
   );
@@ -171,32 +194,17 @@ function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => 
   return null;
 }
 
-function CheckPanel({ blockers, gaps, checks }: { blockers: Finding[]; gaps: Finding[]; checks: Finding[] }) {
+function CheckPanel({ blockers, gaps, checks, next, leaving }: { blockers: Finding[]; gaps: Finding[]; checks: Finding[]; next: () => void; leaving: boolean }) {
   const ready = blockers.length === 0;
+  const items = (list: Finding[]) => list.map((f) => ({ target: f.field, message: f.message }));
   return (
     <aside className="checks" aria-labelledby="checks-title">
       <h2 id="checks-title">{ready ? "Ready to draft" : `${blockers.length} to add before drafting`}</h2>
       {ready && gaps.length + checks.length === 0 && <p>Everything Claude needs is here.</p>}
-      <Findings title={null} items={blockers} tone="coral" />
-      <Findings title="Will say “To confirm”" items={gaps} tone="yellow" />
-      <Findings title="Worth checking" items={checks} tone="lavender" />
+      <Findings title={null} items={items(blockers)} tone="coral" />
+      <Findings title="Will say “To confirm”" items={items(gaps)} tone="yellow" />
+      <Findings title="Worth checking" items={items(checks)} tone="lavender" />
+      {ready && <button type="button" className="button" disabled={leaving} onClick={next}>Continue to the proposal</button>}
     </aside>
-  );
-}
-
-function Findings({ title, items, tone }: { title: string | null; items: Finding[]; tone: string }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="findings">
-      {title && <h3>{title}</h3>}
-      <ul data-tone={tone}>
-        {items.map((item) => (
-          <li key={item.field + item.message}><a href={`#${item.field}`} onClick={(e) => {
-            e.preventDefault();
-            document.getElementById(item.field)?.focus();
-          }}>{item.message}</a></li>
-        ))}
-      </ul>
-    </div>
   );
 }

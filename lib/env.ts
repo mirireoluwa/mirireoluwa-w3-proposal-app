@@ -11,3 +11,19 @@ function need(name: string): string {
 
 export const supabaseUrl = () => need("SUPABASE_URL");
 export const supabaseKey = () => need("SUPABASE_PUBLISHABLE_KEY");
+
+/** Dollars per million tokens. Adding a model here is what makes it allowed. */
+const PRICES = {
+  "claude-sonnet-5-6": { input: 2, output: 10 },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+} as const;
+export type Model = keyof typeof PRICES;
+
+export const claudeKey = () => need("ANTHROPIC_API_KEY");
+export function claudeModel(): Model {
+  const model = process.env.CLAUDE_MODEL?.trim() || "claude-sonnet-5-6";
+  if (!(model in PRICES)) throw new SetupError(`CLAUDE_MODEL is set to "${model}", which this app doesn't support.`);
+  return model as Model;
+}
+export const costOf = (model: Model, input: number, output: number) =>
+  (input * PRICES[model].input + output * PRICES[model].output) / 1_000_000;

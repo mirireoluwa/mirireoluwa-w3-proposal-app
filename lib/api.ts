@@ -1,0 +1,29 @@
+import "server-only";
+import { z } from "zod";
+import { getMember } from "./session";
+
+/** Checks shared by the two upload and writing addresses. Returns a refusal, or null when all is well. */
+export async function refuse(request: Request, id: string): Promise<Response | null> {
+  // Another website must not be able to trigger paid work with a signed-in person's cookies.
+  const origin = request.headers.get("origin");
+  if (!origin || new URL(origin).host !== request.headers.get("host")) return answer(403, "This request didn't come from the app.");
+  if (!z.uuid().safeParse(id).success) return answer(404, "That proposal doesn't exist.");
+  if (!(await getMember())) return answer(401, "You've been signed out. Sign in again in a new tab, then try again.");
+  return null;
+}
+export const answer = (status: number, message: string) => Response.json({ ok: false, message }, { status });
+
+/** Plain English for the codes the database functions answer with. */
+export const PROBLEMS: Record<string, string> = {
+  not_allowed: "Your account can't change proposals.",
+  not_found: "That proposal doesn't exist, or it belongs to someone else.",
+  locked: "This proposal has moved past drafting, so it can't be changed here.",
+  no_draft: "There's no draft to change yet.",
+  stale: "This text changed in another tab or window. Reload to see the latest version, then try again.",
+  busy: "Claude is already writing this proposal. Wait for it to finish.",
+  limit_person: "You've used today's 30 Claude requests. The limit resets at midnight.",
+  limit_team: "The team has used today's Claude requests. The limit resets at midnight.",
+  duplicate: "That material is already here.",
+  too_many: "A proposal can have up to 5 pieces of material. Remove one first.",
+};
+export const problem = (code: string) => PROBLEMS[code] ?? "Something went wrong. Try again.";

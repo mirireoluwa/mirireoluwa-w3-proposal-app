@@ -1,0 +1,101 @@
+import { z } from "zod";
+import { answer, problem, refuse } from "@/lib/api";
+import { askClaude, explain, type Failure, type Usage } from "@/lib/claude";
+import { claudeKey, claudeModel, type Model } from "@/lib/env";
+import { checkIntake, toIntake } from "@/lib/intake";
+import { buildRequest, DraftSchema, RewriteSchema, WRITTEN } from "@/lib/prompt";
+import { cleanText, enforceGaps, NEXT_STEPS, type Fact, type Material, type Sections } from "@/lib/proposal";
+import { createClient } from "@/lib/supabase";
+
+/** Long enough for a slow answer and one retry. */
+export const maxDuration = 240;
+
+const Body = z.object({ section: z.enum(WRITTEN).optional(), instruction: z.string().max(500).default("") });
+
+/** Writes the whole proposal, or rewrites one section. */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const refused = await refuse(request, id);
+  if (refused) return refused;
+  const body = Body.safeParse(await request.json().catch(() => null));
+  if (!body.success) return answer(400, "That request wasn't understood. Reload the page and try again.");
+  const { section, instruction } = body.data;
+
+  const supabase = await createClient();
+  let model: Model;
+  try {
+    model = claudeModel();
+    claudeKey();                                  // a missing key fails here, before anything is claimed
+  } catch (error) {
+    console.error("claude setup", error);
+    return answer(503, explain(error).message);
+  }
+
+  // 1. Claim the proposal. The database says no if another call is running or a limit is reached.
+  const { data: started, error: startError } = await supabase.rpc("start_ai_call", {
+    p_proposal_id: id, p_purpose: section ? "rewrite" : "draft", p_section: section ?? null, p_model: model,
+  });
+  if (startError) {
+    console.error("start_ai_call", startError);
+    return answer(500, "The request couldn't be started. Nothing was changed. Try again.");
+  }
+  if (!started.ok) return answer(409, problem(started.code));
+
+  /** 3. Record how it went. A failure here is the one case we can't log in the database, so it goes to the server log. */
+  const finish = async (result: { sections?: object; facts?: Fact[]; questions?: string[]; usage: Usage | null; failure?: Failure }) => {
+    const { data, error } = await supabase.rpc("finish_ai_call", {
+      p_call_id: started.call_id, p_sections: result.sections ?? null, p_facts: result.facts ?? [], p_questions: result.questions ?? [],
+      p_usage: result.usage ?? {}, p_error_code: result.failure?.code ?? null, p_message: result.failure?.message ?? null, p_detail: result.failure?.detail ?? null,
+    });
+    if (error) console.error("finish_ai_call", started.call_id, error);
+    return error ? null : data;
+  };
+
+  // 2. Ask Claude, using the notes exactly as they were when the call was claimed.
+  let usage: Usage | null = null;
+  try {
+    const intake = toIntake(started.inputs);
+    const materials = started.materials as Material[];
+    const blockers = checkIntake(intake).blockers;
+    if (!section && blockers.length > 0) {
+      const message = `Add what's missing in the notes first: ${blockers.map((b) => b.message).join(" ")}`;
+      await finish({ usage: null, failure: { code: "not_ready", message, detail: "" } });
+      return answer(422, message);
+    }
+
+    let sections: Partial<Sections>;
+    let facts: Fact[];
+    let questions: string[] = [];
+    if (section) {
+      const reply = await askClaude(model, RewriteSchema, buildRequest({ intake, materials, rewrite: { section, sections: started.sections, instruction: cleanText(instruction) } }));
+      usage = reply.usage;
+      if (!reply.ok) { await finish({ usage, failure: reply.failure }); return answer(502, reply.failure.message); }
+      sections = { [section]: reply.value.text };
+      facts = reply.value.facts_from_material.map((f) => ({ ...f, section }));
+    } else {
+      const reply = await askClaude(model, DraftSchema, buildRequest({ intake, materials }));
+      usage = reply.usage;
+      if (!reply.ok) { await finish({ usage, failure: reply.failure }); return answer(502, reply.failure.message); }
+      const { facts_from_material, questions_for_client, ...written } = reply.value;
+      sections = { ...written, next_steps: NEXT_STEPS };
+      facts = facts_from_material;
+      questions = questions_for_client.slice(0, 5).map((q) => cleanText(q).slice(0, 300));
+    }
+    for (const [key, text] of Object.entries(sections)) sections[key as keyof Sections] = cleanText(text);
+    facts = facts.slice(0, 30).map((f) => ({ ...f, statement: cleanText(f.statement).slice(0, 300), quote: cleanText(f.quote).slice(0, 600) }));
+
+    const saved = await finish({ sections: enforceGaps(sections, intake, materials), facts, questions, usage });
+    if (!saved) {
+      const message = "Claude finished, but the text couldn't be saved. Nothing was changed. Try again.";
+      await finish({ usage, failure: { code: "save_failed", message, detail: "finish_ai_call refused the text" } });
+      return answer(500, message);
+    }
+    if (!saved.ok) return answer(409, problem(saved.code));
+    return Response.json({ ok: true, number: saved.number });
+  } catch (error) {
+    console.error("writing failed", error);
+    const failure = explain(error);
+    await finish({ usage, failure });
+    return answer(500, failure.message);
+  }
+}

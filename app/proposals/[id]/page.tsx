@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ProposalSteps } from "@/components/proposal-steps";
 import { StatusLabel } from "@/components/status-label";
 import { FIELDS, toIntake } from "@/lib/intake";
+import { loadMaterials } from "@/lib/load";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
 import type { Status } from "@/lib/status";
@@ -23,7 +25,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   const intake = toIntake(data);
   const status = data.status as Status;
   if (data.owner_id === member.id && ["draft", "changes_requested"].includes(status)) {
-    return <IntakeForm key={data.id} clientKey={data.client_key} id={data.id} version={data.lock_version} initial={intake} />;
+    return <IntakeForm key={data.id} clientKey={data.client_key} id={data.id} version={data.lock_version} initial={intake}
+      materials={await loadMaterials(supabase, id)} />;
   }
 
   return (
@@ -32,6 +35,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
         <h1>{intake.company_name || "Company not entered"}</h1>
         <StatusLabel status={status} />
       </div>
+      <ProposalSteps id={id} current="notes" />
       <dl className="facts">
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>

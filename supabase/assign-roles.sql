@@ -1,10 +1,9 @@
--- Create each account first: Authentication > Users > Add user (tick "Auto Confirm User").
--- Then put the real email in, run the line, and have that person sign in again.
--- Do not commit real emails to this file.
---
--- update auth.users set raw_app_meta_data = raw_app_meta_data || '{"proposal_role":"salesperson"}' where email = 'SALES_EMAIL';
--- update auth.users set raw_app_meta_data = raw_app_meta_data || '{"proposal_role":"approver"}'    where email = 'APPROVER_EMAIL';
--- update auth.users set raw_app_meta_data = raw_app_meta_data || '{"proposal_role":"admin"}'       where email = 'YOUR_EMAIL';
---
--- Check who has which role:
--- select email, raw_app_meta_data ->> 'proposal_role' as role from auth.users order by email;
+-- Gives each demo account its role. Run after adding the users under Authentication > Users.
+-- Change the emails first if you used different ones. Safe to run again.
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"proposal_role": "salesperson"}'
+  where email = 'sales@koya-w3-demo.com';
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"proposal_role": "approver"}'
+  where email = 'approver@koya-w3-demo.com';
+
+-- Shows who has which role. You should see two rows, neither of them empty.
+select email, raw_app_meta_data ->> 'proposal_role' as role from auth.users order by email;

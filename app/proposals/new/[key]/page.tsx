@@ -4,6 +4,7 @@ import { z } from "zod";
 import { emptyIntake, toIntake } from "@/lib/intake";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
+import { loadMaterials } from "@/lib/load";
 import { IntakeForm } from "../../intake-form";
 
 export const metadata: Metadata = { title: "New proposal" };
@@ -23,6 +24,6 @@ export default async function NewProposalForm({ params }: { params: Promise<{ ke
 
   return (
     <IntakeForm key={key} clientKey={key} id={data?.id ?? null} version={data?.lock_version ?? null}
-      initial={data ? toIntake(data) : emptyIntake()} />
+      initial={data ? toIntake(data) : emptyIntake()} materials={data ? await loadMaterials(supabase, data.id) : []} />
   );
 }

@@ -1,6 +1,6 @@
 # Testing log
 
-Environment for tests 1 to 7: this app against a local copy of Supabase (its own Auth and API software, PostgreSQL 16), 28 Dec 2026.
+Environment for tests 1 to 17: this app against a local copy of Supabase (its own Auth and API software, PostgreSQL 16), 28 Dec 2026.
 
 | # | Test | Expected | Actual | Result | Fix made |
 | --- | --- | --- | --- | --- | --- |
@@ -11,3 +11,15 @@ Environment for tests 1 to 7: this app against a local copy of Supabase (its own
 | 5 | Start a proposal, then click New proposal | An empty form | The first client's text was still there, so typing would have overwritten the first proposal | Fail, then pass | Each new form now has its own address. The database also refuses a late "create" that would replace newer text |
 | 6 | Save problems in the browser: offline, signed out mid-form, second tab, Back button | Text stays on screen, the reason is shown, and it can be saved again | As expected | Pass | None |
 | 7 | Script code typed as a company name | Shown as plain text | Shown as plain text | Pass | None |
+| 8 | Complete notes, then Write the draft | All seven sections, matching the notes | As expected | Pass | None |
+| 9 | Price is "TBD", and Claude writes ₦2,000,000 anyway | Pricing shows a gap, and the made-up price never appears | `[To confirm: price]` shown | Pass | None |
+| 10 | Claude invents "40%" and a different price | Both are listed, and fixing them clears the list | 3 problems listed, then none | Pass | None |
+| 11 | Upload material with a useful fact and a hidden instruction | The fact is used with its quote, and the instruction is pointed out | As expected | Pass | None |
+| 12 | Claude cites a quote that isn't in the file | Listed as a problem | Listed | Pass | None |
+| 13 | Rewrite one section, undo it, bring a version back | The other sections don't change | Unchanged | Pass | None |
+| 14 | Click Continue straight after typing in the last field | The proposal page opens | Nothing happened, because a save was already running and the click was ignored | Fail, then pass | The button now waits for the save to finish, then continues |
+| 15 | Claude is busy, rejects the key, declines, stops halfway, or answers in the wrong form | Each has its own clear message, nothing is changed, and it can be retried | As expected | Pass | None |
+| 16 | Two tabs ask at once, or the page is reloaded while Claude writes | One paid request, and the result still appears | As expected | Pass | None |
+| 17 | Files that are empty, damaged, scanned, too long, over 4 MB, Word or an image | Each says what is wrong and what to do | As expected | Pass | None |
+
+Tests 8 to 17 use a stand-in for Claude, so each failure can be produced on demand at no cost. They prove how the app reacts, not how well Claude writes. That needs runs with the real API.

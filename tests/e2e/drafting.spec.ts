@@ -189,3 +189,11 @@ test("the floating bar walks through every fix", async ({ page }) => {
   await section(page, "Introduction").getByRole("button", { name: /40%/ }).click();
   await expect(bar.getByText("1/3")).toBeVisible();
 });
+
+test("the questions for the client can be copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await draft(page, "Copy Co", { "Estimated pricing": "TBD" });
+  await page.getByRole("button", { name: /^Copy/ }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("What budget have you set aside for this work?");
+});

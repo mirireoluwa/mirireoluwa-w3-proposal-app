@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Icon } from "@/components/icon";
 import { Spinner } from "@/components/motion";
 import { suspiciousText, type Material } from "@/lib/proposal";
 import { removeMaterial } from "./[id]/actions";
@@ -39,7 +40,10 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
 
   return (
     <section className="form-group" aria-labelledby="material-title">
-      <h2 id="material-title">Supporting material <span className="optional">Optional</span></h2>
+      <header>
+        <h2 id="material-title"><Icon name="clip" />Supporting material</h2>
+        <p className="note">Optional. A past proposal, a case study or the client&apos;s brief gives Claude more to work with.</p>
+      </header>
       <div className="fields">
       {!id ? <p className="field-hint">You can add material once the first field is saved.</p> : (
         <>
@@ -71,7 +75,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
                 form.set("file", file);
                 void add(form);
               }} />
-            <p id="material-help" className="field-hint">A past proposal, a case study or the client&apos;s brief. Up to 4 MB.</p>
+            <p id="material-help" className="field-hint">PDF, TXT, MD or CSV, up to 4 MB.</p>
           </div>
           <details className="paste">
             <summary>Paste text instead</summary>

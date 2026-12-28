@@ -14,8 +14,11 @@ export function PageSkeleton({ rows, children }: { rows: "fields" | "text"; chil
       <span className="visually-hidden">Loading</span>
       <div aria-hidden="true">
         {children ?? <HeadSkeleton />}
-        <div className="wrap work bones">
+        <div className="wrap work bones split">
+          <div className="split-main">
           {Array.from({ length: 4 }, (_, i) => <div key={i} className="bone-row" data-kind={rows}><i className="bone" /><div><i className="bone" /><i className="bone" /></div></div>)}
+          </div>
+          <div className="aside">{Array.from({ length: 5 }, (_, i) => <i key={i} className="bone" />)}</div>
         </div>
       </div>
     </div>

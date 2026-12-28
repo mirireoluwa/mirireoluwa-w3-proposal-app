@@ -1,5 +1,7 @@
 import { STATUS, type Status } from "@/lib/status";
+import { Icon } from "./icon";
 
 export function StatusLabel({ status }: { status: Status }) {
-  return <span className="status" data-tone={STATUS[status].tone}>{STATUS[status].label}</span>;
+  const { tone, label, icon } = STATUS[status];
+  return <span className="status" data-tone={tone}><Icon name={icon} />{label}</span>;
 }

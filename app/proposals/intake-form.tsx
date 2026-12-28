@@ -4,21 +4,17 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionBar, goTo } from "@/components/action-bar";
 import { Spinner, Tick } from "@/components/motion";
+import { Icon } from "@/components/icon";
 import { ProposalHead } from "@/components/proposal-head";
 import { checkIntake, FIELDS, type FieldKey, type Finding, type Intake } from "@/lib/intake";
 import type { Material } from "@/lib/proposal";
 import { saveIntake, type Twin } from "./actions";
 import { Materials } from "./materials";
+import { GROUPS, NotesGuide } from "./notes-guide";
 
 type SaveState = "idle" | "waiting" | "saving" | "saved" | "stale" | "locked" | "signed_out" | "not_allowed" | "failed";
 const SAVE_DELAY = 1000;
 const STOPPED: SaveState[] = ["stale", "locked", "not_allowed"];
-
-const GROUPS = [
-  { id: "client", title: "Client and call" },
-  { id: "need", title: "What the client needs" },
-  { id: "offer", title: "What we're offering" },
-] as const;
 
 const HINTS: Partial<Record<FieldKey, string>> = {
   client_needs_summary: "What they do today, what goes wrong, and who it affects.",
@@ -117,7 +113,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
 
   return (
     <>
-      <ProposalHead title={fields.company_name.trim() || "New proposal"} about={fields.client_name.trim() ? `Notes from the call with ${fields.client_name.trim()}` : "Start with what the client told you"}
+      <ProposalHead intake={fields} about={fields.client_name.trim() ? `Notes from the call with ${fields.client_name.trim()}` : "Start with what the client told you"}
         id={savedId} current="notes" tone={result.blockers.length > 0 ? "yellow" : "mint"}><SaveLabel state={save} retry={flush} /></ProposalHead>
       <div className="wrap work">
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
@@ -126,10 +122,15 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
           You already have a proposal for this client and call date: <Link href={`/proposals/${twin.id}`}>{twin.company_name || "open it"}</Link>.
         </p>
       )}
+      <div className="split">
+        <div className="split-main">
         <form className="form" onSubmit={(e) => e.preventDefault()}>
           {GROUPS.map((group) => (
             <section key={group.id} aria-labelledby={`group-${group.id}`} className="form-group">
-              <h2 id={`group-${group.id}`}>{group.title}</h2>
+              <header>
+                <h2 id={`group-${group.id}`}><Icon name={group.icon} />{group.title}</h2>
+                <p className="note">{group.about}</p>
+              </header>
               <div className="fields">
               {FIELDS.filter((f) => f.group === group.id).map((f) => {
                 const error = errorFor(f.key);
@@ -156,6 +157,9 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
           ))}
         </form>
         <Materials id={savedId} items={props.materials} />
+        </div>
+        <NotesGuide fields={fields} />
+      </div>
         <CheckBar {...result} next={next} leaving={leaving} />
       </div>
     </>

@@ -157,7 +157,7 @@ test("the stage blocks filter the list", async ({ page }) => {
   await page.getByRole("link", { name: /Being written/ }).click();
   await expect(page.getByText("Showing being written.")).toBeVisible();
   await page.goto("/proposals?stage=sent");
-  await expect(page.getByRole("heading", { name: "Nothing here right now" })).toBeVisible();
+  await expect(page.getByText("Nothing has been sent to a client yet.")).toBeVisible();
   await page.goto("/proposals?stage=nonsense&stage=x");
   await expect(page.locator(".rows a").first()).toBeVisible();
 });
@@ -196,4 +196,29 @@ test("nothing keeps moving when the device asks for less motion", async ({ page 
   await page.goto("/sign-in");
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+});
+
+test("search finds a company, and odd characters are harmless", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  const company = await newProposal(page);
+  await page.goto("/proposals");
+  await page.getByLabel("Search by company or client").fill(company.slice(7).toLowerCase());
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.locator(".rows a")).toHaveCount(1);
+  for (const odd of ['%",status.eq.sent)', "(((", "'; drop table proposals; --", "\\"]) {
+    await page.goto(`/proposals?q=${encodeURIComponent(odd)}`);
+    await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
+  }
+  await page.goto("/proposals?q=no-such-company-anywhere");
+  await expect(page.getByRole("heading", { name: "No match" })).toBeVisible();
+});
+
+test("the guide counts the notes as they are filled in", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await page.goto("/proposals/new");
+  await expect(page.getByRole("heading", { name: "0 of 11 filled in" })).toBeVisible();
+  await page.getByLabel("Client name").fill("Ada Obi");
+  await expect(page.getByRole("heading", { name: "1 of 11 filled in" })).toBeVisible();
 });

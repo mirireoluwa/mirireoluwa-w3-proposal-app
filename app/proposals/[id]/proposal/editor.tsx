@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
+import { CopyButton } from "@/components/copy-button";
+import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Review, type SectionKey, type Sections } from "@/lib/proposal";
@@ -96,7 +98,12 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
             <h2>No draft yet</h2>
             {!canEdit ? <p>The salesperson hasn&apos;t written this proposal yet.</p>
               : ready ? <><p>Claude writes a first draft from your notes and material. Nothing goes to the client.</p>
-                <button className="button" disabled={busy} onClick={() => write()}>Write the draft</button></>
+                <button className="button" disabled={busy} onClick={() => write()}><Icon name="sparkles" />Write the draft</button>
+                <ul className="promises">
+                  <li><Icon name="shield" /><span><strong>Checked against your notes</strong>Any figure, date or address that isn&apos;t in them gets flagged.</span></li>
+                  <li><Icon name="help" /><span><strong>No guessing</strong>Anything missing is marked “To confirm”, with a question to ask the client.</span></li>
+                  <li><Icon name="history" /><span><strong>Nothing is lost</strong>Every version is kept, so you can always go back.</span></li>
+                </ul></>
               : <><p>Some notes are still missing.</p><Link className="button" href={`/proposals/${id}`}>Finish the notes</Link></>}
           </div>
         )}
@@ -119,7 +126,8 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
     <div className="wrap work">
       {alert}
       {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
-      <article className="proposal" aria-label="Proposal">
+      <div className="split">
+      <article className="proposal split-main" aria-label="Proposal">
         {SECTIONS.map(({ key, title }) => {
           const mine = open?.section === key ? open : null;
           const wrong = mustFix.flatMap((i) => (i.section === key && i.claim ? [i.claim] : []));
@@ -131,9 +139,9 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                 {canEdit && !open && (
                   <span className="section-tools">
                     <button className="link-button" disabled={busy} aria-label={`Edit ${title}`}
-                      onClick={() => edit(key)}>Edit</button>
+                      onClick={() => edit(key)}><Icon name="pencil" />Edit</button>
                     {key !== "next_steps" && <button className="link-button" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
-                      onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}>Rewrite</button>}
+                      onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}><Icon name="refresh" />Rewrite</button>}
                   </span>
                 )}
               </div>
@@ -155,30 +163,39 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                     <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts belong in the notes. The other sections stay as they are.</p>
                   </div>
                 )}
+                <ul className="margin">
+                  {mustFix.map((issue, i) => issue.section === key && (
+                    <li key={issue.message} data-tone="coral">
+                      {canEdit && !open ? <button type="button" aria-pressed={i === at} onClick={() => choose(i)}><Icon name="alert" />{issue.message}</button> : <><Icon name="alert" />{issue.message}</>}
+                    </li>
+                  ))}
+                  {look.map((issue) => <li key={issue.message} data-tone="lavender"><Icon name="eye" />{issue.message}</li>)}
+                </ul>
                 {undo?.section === key && !open && (
                   <p className="note" role="status">Rewritten. <button className="link-button" disabled={busy}
                     onClick={() => change(() => saveSection(id, key, sections[key], undo.before))}>Put the old text back</button></p>
                 )}
               </div>
-              <ul className="margin">
-                {mustFix.map((issue, i) => issue.section === key && (
-                  <li key={issue.message} data-tone="coral">
-                    {canEdit && !open ? <button type="button" aria-pressed={i === at} onClick={() => choose(i)}>{issue.message}</button> : issue.message}
-                  </li>
-                ))}
-                {look.map((issue) => <li key={issue.message} data-tone="lavender">{issue.message}</li>)}
-              </ul>
             </section>
           );
         })}
       </article>
 
-      <div className="behind">
+      <aside className="aside" aria-label="About this draft">
+        <section aria-labelledby="checked-title">
+          <h2 id="checked-title"><Icon name={mustFix.length === 0 ? "shield" : "alert"} />{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} ${mustFix.length === 1 ? "thing" : "things"} to fix`}</h2>
+          <p className="note">{mustFix.length === 0 ? "Every figure, date, address and quote was found in your notes or material. The wording still needs your eye."
+            : "These don't match your notes or material. Each one is marked under the text it's about."}</p>
+        </section>
         {questions.length > 0 && (
-          <section aria-labelledby="questions-title"><h2 id="questions-title">Questions for the client</h2><ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul></section>
+          <section aria-labelledby="questions-title">
+            <h2 id="questions-title"><Icon name="help" />Questions for the client</h2>
+            <ol className="questions">{questions.map((q) => <li key={q}>{q}</li>)}</ol>
+            <CopyButton label={questions.length === 1 ? "Copy question" : "Copy all"} text={questions.map((q, i) => (questions.length > 1 ? `${i + 1}. ${q}` : q)).join("\n")} />
+          </section>
         )}
         <section aria-labelledby="behind-title">
-          <h2 id="behind-title">Behind this draft</h2>
+          <h2 id="behind-title"><Icon name="history" />Behind this draft</h2>
           {facts.length > 0 && (
             <details>
               <summary>Facts from your material ({facts.length})</summary>
@@ -214,8 +231,9 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                 <button className="link-button" onClick={() => setConfirming(false)}>Cancel</button>
               </div>
             </div>
-          ) : <button className="link-button" disabled={busy || !ready} onClick={() => setConfirming(true)}>Write the whole draft again</button>)}
+          ) : <button className="link-button with-icon" disabled={busy || !ready} onClick={() => setConfirming(true)}><Icon name="sparkles" />Write the whole draft again</button>)}
         </section>
+      </aside>
       </div>
 
       {progress || (open ? (
@@ -228,7 +246,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
         </ActionBar>
       ) : (
         <ActionBar done={!current} title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
-          message={current?.message ?? "Every figure, date and address is in your notes or material. Read it through before review."}
+          message={current?.message ?? "Read it through once more before review."}
           steps={{ at, count: mustFix.length, go: choose }}>
           {canEdit && current && (current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (
             <>

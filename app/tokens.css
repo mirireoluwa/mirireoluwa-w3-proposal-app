@@ -98,12 +98,9 @@
   --layout-narrow: 54rem; /* 864: articles, long forms */
   --layout-measure: 65ch;
   --layout-side: 15rem;   /* project: side navigation */
-  --layout-work: 76rem;   /* project: 1216, header, text and panel together */
   --layout-head: 3.5rem;  /* project: 56, the tabs that stay on screen */
-  --layout-label: 11rem;  /* project: section titles beside their text */
-  --layout-aside: 15rem;  /* project: notes in the margin of a proposal */
-  --layout-fields: 42rem; /* project: form fields */
-  --layout-bar: 52rem;    /* project: floating bar */
+  --layout-label: 12rem;  /* project: section titles beside their text */
+  --layout-aside: 18rem;  /* project: guide and checks beside the page */
 
   /* Motion: same names as references/motion.md */
   --duration-instant: 100ms;
@@ -130,7 +127,7 @@
     --size-control: 2.5rem; /* 40 */
   }
 }
-/* Large monitors: the same columns, wider, so the page fills the screen */
-@media (min-width: 110.5rem) { :root { --layout-work: 104rem; --layout-label: 18rem; --layout-aside: 20rem; --layout-fields: 52rem; } }
+/* Large monitors: the columns and the proposal text grow, so the page still fills the screen */
+@media (min-width: 100rem) { :root { --layout-margin: var(--space-600); --layout-label: 15rem; --layout-aside: 22vw; --font-size-read: 1.25rem; --line-height-read: 2rem; } }
 /* Touch screens keep the 48 target at any width */
 @media (pointer: coarse) { :root { --size-control: 3rem; } }

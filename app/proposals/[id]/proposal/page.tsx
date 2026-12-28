@@ -14,7 +14,6 @@ import { ProposalEditor, type VersionRow } from "./editor";
 export const metadata: Metadata = { title: "Proposal" };
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const longDate = (iso: string) => iso && new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const STALE_CALL = 5 * 60 * 1000;
 
 function describe(kind: string, changed: string | null) {
@@ -54,10 +53,10 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const spend = version?.ai_calls as unknown as { model: string; cost_usd: number | null; duration_ms: number | null } | null | undefined;
   const facts = (version?.facts ?? []) as Fact[];
   const review = version && reviewProposal({ sections: version.sections as Sections, facts, intake, materials, basedOn: version.inputs as Inputs });
-  const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`, longDate(intake.date_of_call)];
+  const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`];
   return (
     <>
-      <ProposalHead title={intake.company_name || "Company not entered"} about={people.filter(Boolean).join(", ")} id={id} current="proposal"
+      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"
         tone={status === "draft" && review?.mustFix.length === 0 ? "mint" : STATUS[status].tone}><StatusLabel status={status} /></ProposalHead>
       <ProposalEditor
         id={id}

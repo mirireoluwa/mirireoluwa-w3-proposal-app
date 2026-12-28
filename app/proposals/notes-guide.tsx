@@ -15,7 +15,7 @@ export function NotesGuide({ fields }: { fields: Intake }) {
   const filled = FIELDS.filter((f) => !open.has(f.key)).length;
   return (
     <aside className="aside" aria-label="Guide">
-      <section>
+      <section className="panel" data-tone={filled === FIELDS.length ? "mint" : "yellow"}>
         <h2>{filled} of {FIELDS.length} filled in</h2>
         <progress className="meter" value={filled} max={FIELDS.length} aria-label="Notes filled in" />
         <ul className="progress-list">
@@ -33,7 +33,7 @@ export function NotesGuide({ fields }: { fields: Intake }) {
           })}
         </ul>
       </section>
-      <section>
+      <section className="panel">
         <h2>Notes that make a good draft</h2>
         <ul className="tips">
           <li><Icon name="quote" /><span>Use the client&apos;s own words for the problem.</span></li>
@@ -41,9 +41,9 @@ export function NotesGuide({ fields }: { fields: Intake }) {
           <li><Icon name="help" /><span>Not decided yet? Leave it blank. The draft will say “To confirm” instead of guessing.</span></li>
         </ul>
       </section>
-      <section>
+      <section className="panel" data-tone="lavender">
         <h2>What happens next</h2>
-        <ol className="next-steps">
+        <ol className="numbered">
           <li>Claude writes a first draft from these notes.</li>
           <li>You check it and change anything you like.</li>
           <li>A colleague approves it before the client sees it.</li>

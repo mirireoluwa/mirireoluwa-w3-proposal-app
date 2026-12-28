@@ -4,18 +4,21 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LinkPending } from "@/components/motion";
 import { StatusLabel } from "@/components/status-label";
+import { TopBar } from "@/components/top-bar";
 import { todayInLagos } from "@/lib/intake";
 import { requireMember, type Role } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
-import { STAGES, type Status } from "@/lib/status";
+import { STAGES, STATUS, type Status } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Proposals" };
 
 const LIMIT = 100;
-const ABOUT: Record<Role, string> = {
-  salesperson: "Every proposal you've started, and whose turn it is.",
-  approver: "Proposals your team has sent for a second pair of eyes.",
-  admin: "Every proposal the team has started, and whose turn it is.",
+const CRUMB: Record<Role, string> = { salesperson: "Your proposals", approver: "For review", admin: "The whole team" };
+/** The two panels under the numbers: first what this person can act on, then what they're waiting for. */
+const NEXT: Record<Role, { key: string; title: string }[]> = {
+  salesperson: [{ key: "writing", title: "Pick up next" }, { key: "review", title: "With a colleague" }],
+  approver: [{ key: "review", title: "Waiting for you" }, { key: "approved", title: "Approved, not sent" }],
+  admin: [{ key: "writing", title: "Being written longest" }, { key: "review", title: "Waiting for review" }],
 };
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" });
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
@@ -26,6 +29,22 @@ function when(iso: string, now: Date) {
   if (on === todayInLagos(now)) return `Today, ${time.format(date)}`;
   if (on === todayInLagos(new Date(now.getTime() - 86_400_000))) return `Yesterday, ${time.format(date)}`;
   return day.format(date);
+}
+
+const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+const inDays = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+/** The line under a key number: how long the oldest one has sat still, because that's the one to chase. */
+function standing(key: string, first: { updated_at: string } | undefined, now: Date) {
+  if (!first) return "None right now";
+  if (key === "sent") return `Latest: ${when(first.updated_at, now)}`;
+  const days = daysSince(first.updated_at, now);
+  return days < 1 ? "All changed in the last day" : `Oldest untouched for ${inDays(days)}`;
+}
+
+function untouched(iso: string, now: Date) {
+  const days = daysSince(iso, now);
+  return days < 1 ? "Changed in the last day" : `Untouched for ${inDays(days)}`;
 }
 
 /** Letters, numbers and a few name marks only, so a search can never change the query around it. */
@@ -45,43 +64,77 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   if (q) listed = listed.or(`company_name.ilike."%${q}%",client_name.ilike."%${q}%"`);
   const [{ data, error }, ...counts] = await Promise.all([
     listed.order("updated_at", { ascending: false }).limit(LIMIT),
-    ...STAGES.map((s) => supabase.from("proposals").select("id", { count: "exact", head: true }).in("status", s.statuses)),
+    // The count, and the three that have waited longest (for sent ones, the three newest).
+    ...STAGES.map((s) => supabase.from("proposals").select("id, company_name, client_name, status, updated_at", { count: "exact" })
+      .in("status", s.statuses).order("updated_at", { ascending: s.key !== "sent" }).limit(3)),
   ]);
   const failed = error ?? counts.find((c) => c.error)?.error;
   if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
-  const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0 })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
+  const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
   const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const canWrite = member.role !== "approver";
   const now = new Date();
 
+  const filtered = Boolean(stage || q);
+
   return (
     <>
-      <div className="wrap page-head">
-        <div>
-          <h1>Proposals</h1>
-          <p>{ABOUT[member.role]}</p>
-        </div>
-        {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="plus" />New proposal</Link>}
-      </div>
-      {total > 0 && (
-        <nav className="stages enter" aria-label="Filter by stage">
-          {stages.map((s) => (
-            <Link key={s.key} href={s.key === stage?.key ? "/proposals" : `/proposals?stage=${s.key}`} data-tone={s.tone} aria-current={s.key === stage?.key || undefined}>
-              <strong>{s.count}</strong><Icon name={s.icon} />
-              <span><b>{s.label}</b><small>{s.about}</small></span><LinkPending />
-            </Link>
-          ))}
-        </nav>
-      )}
-      <div className="wrap work">
+      <TopBar crumb={CRUMB[member.role]} title="Proposals" viewsLabel="Filter by stage"
+        views={[{ href: "/proposals", label: "All", current: !stage }, ...stages.map((s) => ({ href: `/proposals?stage=${s.key}`, label: s.label, current: s.key === stage?.key }))]}
+        side={<div className="topbar-side">
+          <span className="updated">Updated {time.format(now)} WAT</span>
+          {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="plus" />New proposal</Link>}
+        </div>} />
+      <div className="content enter">
         {total === 0 ? (
-          <div className="empty">
+          <section className="panel empty">
             <h2>{canWrite ? "Your first proposal starts with a call" : "Nothing to review yet"}</h2>
             <p>{canWrite ? "Add the notes from your last client call and Claude will write the first draft." : "Proposals appear here once a salesperson submits them."}</p>
             {canWrite && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="plus" />New proposal</Link>}
-          </div>
-        ) : (
+          </section>
+        ) : !filtered && (
           <>
+            <section className="panel" aria-labelledby="numbers">
+              <div className="panel-head"><h2 id="numbers" className="eyebrow">Key numbers</h2><p className="note">How many proposals sit at each stage</p></div>
+              <dl className="kpis" style={{ "--n": stages.length } as React.CSSProperties}>
+                {stages.map((s) => (
+                  <div key={s.key}>
+                    <dt>{s.label}</dt>
+                    <dd className="figure">{s.count}</dd>
+                    <dd className="delta">{standing(s.key, s.first[0], now)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            <div className="pair">
+              {NEXT[member.role].map(({ key, title }) => {
+                const s = stages.find((x) => x.key === key)!;
+                return (
+                  <section key={key} className="panel" data-tone={s.tone} aria-labelledby={`next-${key}`}>
+                    <div className="panel-head"><h2 id={`next-${key}`}>{title}</h2>{s.first.length > 0 && <p className="eyebrow">{s.first.length} of {s.count}</p>}</div>
+                    {s.first.length === 0 ? <p>{s.empty}</p> : (
+                      <ol className="numbered">
+                        {s.first.map((p) => (
+                          <li key={p.id}>
+                            <Link href={`/proposals/${p.id}`}>
+                              <strong>{p.company_name || "Company not entered"}</strong><Icon name="right" />
+                              <span className="eyebrow">{STATUS[p.status as Status].label} · {untouched(p.updated_at, now)}</span>
+                              <span>{p.client_name ? `For ${p.client_name}` : "Client not entered"}</span>
+                              <LinkPending />
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </>
+        )}
+        {total > 0 && (
+          <section className="panel" aria-labelledby="all">
+            <h2 id="all">{stage ? stage.label : "All proposals"}</h2>
             <div className="tools">
               <Form action="/proposals" className="search" role="search">
                 {stage && <input type="hidden" name="stage" value={stage.key} />}
@@ -90,19 +143,22 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 <input key={q} id="q" name="q" type="search" placeholder="Company or client" defaultValue={q} maxLength={80} />
                 <button className="button">Search</button>
               </Form>
-              {(stage || q) && (
-                <p>Showing {stage ? stage.label.toLowerCase() : "all stages"}{q && ` matching “${q}”`}. <Link href="/proposals">Show all {total}</Link></p>
+              {filtered && (
+                <>
+                  <p>Showing {stage ? stage.label.toLowerCase() : "all stages"}{q && ` matching “${q}”`}.</p>
+                  <Link className="button ghost" href="/proposals">Show all {total}</Link>
+                </>
               )}
             </div>
             {data.length === 0 ? (
               <div className="empty">
-                <h2>{q ? "No match" : "All clear"}</h2>
+                <h3>{q ? "No match" : "All clear"}</h3>
                 <p>{q ? "Try part of the company or client name." : stage?.empty}</p>
               </div>
             ) : (
               <>
                 <div className="rows-head" aria-hidden="true"><span>Client</span><span>Price</span><span>Status</span><span>Last change</span></div>
-                <ul key={`${stage?.key} ${q}`} className="rows proposals enter">
+                <ul className="rows proposals">
                   {data.map((p) => (
                     <li key={p.id}>
                       <Link href={`/proposals/${p.id}`}>
@@ -121,9 +177,9 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 </ul>
               </>
             )}
-          </>
+            {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent. Search to find an older one.</p>}
+          </section>
         )}
-        {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent. Search to find an older one.</p>}
       </div>
     </>
   );

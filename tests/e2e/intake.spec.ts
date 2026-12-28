@@ -60,7 +60,7 @@ test("Back shows the latest saved text", async ({ page }) => {
   await expect(page).toHaveURL(/\/proposals$/);
   const company = await newProposal(page);
   await page.getByRole("link", { name: "Proposals", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Proposals" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Company name")).toHaveValue(company);
 });
@@ -78,7 +78,7 @@ test("two tabs cannot overwrite each other", async ({ page, context }) => {
   await page.getByLabel("Client name").blur();
   await expect(page.getByText("Someone changed this proposal")).toBeVisible();
   await expect(page.getByLabel("Client name")).toHaveValue("From tab one");
-  await page.getByRole("button", { name: "load the latest version" }).click();
+  await page.getByRole("button", { name: "Load the latest version" }).click();
   await expect(page.getByLabel("Client name")).toHaveValue("From tab two");
 });
 
@@ -108,7 +108,7 @@ test("being signed out mid-form loses nothing", async ({ page, context }) => {
   const other = await context.newPage();
   await signIn(other, "sales");
   await expect(other).toHaveURL(/\/proposals$/);
-  await page.getByRole("button", { name: "save your edits" }).click();
+  await page.getByRole("button", { name: "Save your edits" }).click();
   await saved(page);
 });
 
@@ -221,4 +221,23 @@ test("the guide counts the notes as they are filled in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "0 of 11 filled in" })).toBeVisible();
   await page.getByLabel("Client name").fill("Ada Obi");
   await expect(page.getByRole("heading", { name: "1 of 11 filled in" })).toBeVisible();
+});
+
+test("the dashboard numbers match the list, and every action is a real button", async ({ page }) => {
+  await signIn(page, "sales");
+  const numbers = page.getByRole("region", { name: "Key numbers" });
+  const written = Number(await numbers.locator(".figure").first().innerText());
+  expect(written).toBeGreaterThan(0);
+  await expect(page.getByRole("region", { name: "Pick up next" }).getByRole("link").first()).toHaveAttribute("href", /\/proposals\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Being written", exact: true }).click();
+  await expect(page.getByText("Showing being written.")).toBeVisible();
+  await expect(page.locator(".rows a")).toHaveCount(Math.min(written, 100));
+  await expect(numbers).toHaveCount(0);
+  await page.locator(".rows a").first().click();
+  await expect(page.getByRole("navigation", { name: "Proposal steps" })).toBeVisible();
+  // No button or link outside running text is underlined, at rest or under the mouse.
+  for (const control of await page.locator("main button:visible, main a:visible").all()) {
+    await control.hover({ force: true });
+    await expect(control).toHaveCSS("text-decoration-line", "none");
+  }
 });

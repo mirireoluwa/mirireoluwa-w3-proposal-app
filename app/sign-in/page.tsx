@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Brand } from "@/components/brand";
 import { Icon } from "@/components/icon";
 import { SignInForm } from "./form";
 
@@ -30,7 +31,7 @@ export default function SignInPage() {
   return (
     <main className="sign-in">
       <div className="sign-in-brand">
-        <p className="sign-in-name">Koya proposals</p>
+        <div className="sign-in-name"><Brand /></div>
         <Example />
       </div>
       <div className="sign-in-panel">

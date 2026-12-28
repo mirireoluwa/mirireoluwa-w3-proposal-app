@@ -39,7 +39,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
   }
 
   return (
-    <section className="form-group" aria-labelledby="material-title">
+    <section className="panel form-group" aria-labelledby="material-title">
       <header>
         <h2 id="material-title"><Icon name="clip" />Supporting material</h2>
         <p className="note">Optional. A past proposal, a case study or the client&apos;s brief gives Claude more to work with.</p>
@@ -57,7 +57,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
                       <summary>{m.name}</summary>
                       <p className="material-text" tabIndex={0}>{m.body}</p>
                     </details>
-                    <button type="button" className="link-button" disabled={busy} onClick={() => remove(m.id)} aria-label={`Remove ${m.name}`}>Remove</button>
+                    <button type="button" className="button ghost small" disabled={busy} onClick={() => remove(m.id)} aria-label={`Remove ${m.name}`}>Remove</button>
                     {orders && <p className="field-hint">This contains “{orders}”, which reads like orders to an AI. Claude is told to ignore it, but check where the file came from.</p>}
                   </li>
                 );

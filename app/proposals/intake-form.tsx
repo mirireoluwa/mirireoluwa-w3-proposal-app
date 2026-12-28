@@ -114,19 +114,19 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
   return (
     <>
       <ProposalHead intake={fields} about={fields.client_name.trim() ? `Notes from the call with ${fields.client_name.trim()}` : "Start with what the client told you"}
-        id={savedId} current="notes" tone={result.blockers.length > 0 ? "yellow" : "mint"}><SaveLabel state={save} retry={flush} /></ProposalHead>
-      <div className="wrap work">
+        id={savedId} current="notes"><SaveLabel state={save} retry={flush} /></ProposalHead>
+      <div className="content">
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
       {twin && (
         <p className="notice" data-tone="yellow" role="status">
-          You already have a proposal for this client and call date: <Link href={`/proposals/${twin.id}`}>{twin.company_name || "open it"}</Link>.
+          You already have a proposal for this client and call date.<Link className="button ghost small" href={`/proposals/${twin.id}`}>Open {twin.company_name || "it"}</Link>
         </p>
       )}
       <div className="split">
         <div className="split-main">
         <form className="form" onSubmit={(e) => e.preventDefault()}>
           {GROUPS.map((group) => (
-            <section key={group.id} aria-labelledby={`group-${group.id}`} className="form-group">
+            <section key={group.id} aria-labelledby={`group-${group.id}`} className="panel form-group">
               <header>
                 <h2 id={`group-${group.id}`}><Icon name={group.icon} />{group.title}</h2>
                 <p className="note">{group.about}</p>
@@ -168,7 +168,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
 
 function SaveLabel({ state, retry }: { state: SaveState; retry: () => void }) {
   if (state === "failed") {
-    return <p className="save-state" role="alert">Not saved. <button className="link-button" onClick={retry}>Try again</button></p>;
+    return <p className="save-state" role="alert">Not saved. <button className="button ghost small" onClick={retry}>Try again</button></p>;
   }
   const words: Partial<Record<SaveState, string>> = { idle: "Saves as you type", waiting: "Saving…", saving: "Saving…", saved: "Saved" };
   return (
@@ -183,15 +183,16 @@ function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => 
     return (
       <p className="notice" data-tone="coral" role="alert">
         Someone changed this proposal in another tab or window, so your last edits weren&apos;t saved. Copy anything you
-        want to keep, then <button className="link-button" onClick={reload}>load the latest version</button>.
+        want to keep first.<button className="button ghost small" onClick={reload}>Load the latest version</button>
       </p>
     );
   }
   if (state === "signed_out") {
     return (
       <p className="notice" data-tone="coral" role="alert">
-        You&apos;ve been signed out, so your last edits aren&apos;t saved yet. <a href="/sign-in" target="_blank">Sign in again in a new tab</a>, then
-        come back here and <button className="link-button" onClick={retry}>save your edits</button>.
+        You&apos;ve been signed out, so your last edits aren&apos;t saved yet. Sign in again in a new tab, then come back here and save.
+        <a className="button ghost small" href="/sign-in" target="_blank">Sign in again</a>
+        <button className="button ghost small" onClick={retry}>Save your edits</button>
       </p>
     );
   }

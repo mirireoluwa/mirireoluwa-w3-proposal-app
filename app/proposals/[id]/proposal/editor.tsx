@@ -91,10 +91,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
 
   if (!version) {
     return (
-      <div className="wrap work">
+      <div className="content">
         {alert}
-        {progress ? <><div className="drafting" aria-hidden="true">{SECTIONS.map((s, i) => <div key={s.key}><p>{s.title}</p><WritingLines from={i * 2} count={2 + (i % 2)} /></div>)}</div>{progress}</> : (
-          <div className="empty">
+        {progress ? <><div className="panel drafting" aria-hidden="true">{SECTIONS.map((s, i) => <div key={s.key}><p>{s.title}</p><WritingLines from={i * 2} count={2 + (i % 2)} /></div>)}</div>{progress}</> : (
+          <div className="panel empty">
             <h2>No draft yet</h2>
             {!canEdit ? <p>The salesperson hasn&apos;t written this proposal yet.</p>
               : ready ? <><p>Claude writes a first draft from your notes and material. Nothing goes to the client.</p>
@@ -123,11 +123,11 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
   };
   const whole = [...(canEdit ? [] : mustFix), ...lookAt].filter((i) => !i.section);
   return (
-    <div className="wrap work">
+    <div className="content">
       {alert}
       {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
       <div className="split">
-      <article className="proposal split-main" aria-label="Proposal">
+      <article className="panel proposal split-main" aria-label="Proposal">
         {SECTIONS.map(({ key, title }) => {
           const mine = open?.section === key ? open : null;
           const wrong = mustFix.flatMap((i) => (i.section === key && i.claim ? [i.claim] : []));
@@ -138,9 +138,9 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                 <h2 id={`title-${key}`}>{title}</h2>
                 {canEdit && !open && (
                   <span className="section-tools">
-                    <button className="link-button" disabled={busy} aria-label={`Edit ${title}`}
+                    <button className="button ghost small" disabled={busy} aria-label={`Edit ${title}`}
                       onClick={() => edit(key)}><Icon name="pencil" />Edit</button>
-                    {key !== "next_steps" && <button className="link-button" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
+                    {key !== "next_steps" && <button className="button ghost small" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
                       onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}><Icon name="refresh" />Rewrite</button>}
                   </span>
                 )}
@@ -172,7 +172,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                   {look.map((issue) => <li key={issue.message} data-tone="lavender"><Icon name="eye" />{issue.message}</li>)}
                 </ul>
                 {undo?.section === key && !open && (
-                  <p className="note" role="status">Rewritten. <button className="link-button" disabled={busy}
+                  <p className="note" role="status">Rewritten.<button className="button ghost small" disabled={busy}
                     onClick={() => change(() => saveSection(id, key, sections[key], undo.before))}>Put the old text back</button></p>
                 )}
               </div>
@@ -182,20 +182,20 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
       </article>
 
       <aside className="aside" aria-label="About this draft">
-        <section aria-labelledby="checked-title">
-          <h2 id="checked-title"><Icon name={mustFix.length === 0 ? "shield" : "alert"} />{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} ${mustFix.length === 1 ? "thing" : "things"} to fix`}</h2>
+        <section className="panel" data-tone={mustFix.length === 0 ? "mint" : "coral"} aria-labelledby="checked-title">
+          <h2 id="checked-title">{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} ${mustFix.length === 1 ? "thing" : "things"} to fix`}</h2>
           <p className="note">{mustFix.length === 0 ? "Every figure, date, address and quote was found in your notes or material. The wording still needs your eye."
             : "These don't match your notes or material. Each one is marked under the text it's about."}</p>
         </section>
         {questions.length > 0 && (
-          <section aria-labelledby="questions-title">
-            <h2 id="questions-title"><Icon name="help" />Questions for the client</h2>
-            <ol className="questions">{questions.map((q) => <li key={q}>{q}</li>)}</ol>
+          <section className="panel" data-tone="yellow" aria-labelledby="questions-title">
+            <h2 id="questions-title">Questions for the client</h2>
+            <ol className="numbered">{questions.map((q) => <li key={q}>{q}</li>)}</ol>
             <CopyButton label={questions.length === 1 ? "Copy question" : "Copy all"} text={questions.map((q, i) => (questions.length > 1 ? `${i + 1}. ${q}` : q)).join("\n")} />
           </section>
         )}
-        <section aria-labelledby="behind-title">
-          <h2 id="behind-title"><Icon name="history" />Behind this draft</h2>
+        <section className="panel" aria-labelledby="behind-title">
+          <h2 id="behind-title">Behind this draft</h2>
           {facts.length > 0 && (
             <details>
               <summary>Facts from your material ({facts.length})</summary>
@@ -214,7 +214,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                   <li key={v.number}>
                     <span>{v.number}. {v.what}<br /><time>{v.when}</time></span>
                     {v.number === version.number ? <span>Current</span> : canEdit && (
-                      <button className="link-button" disabled={busy || Boolean(open)} aria-label={`Bring back version ${v.number}`}
+                      <button className="button ghost small" disabled={busy || Boolean(open)} aria-label={`Bring back version ${v.number}`}
                         onClick={() => change(() => restoreVersion(id, v.number, version.number))}>Bring back</button>
                     )}
                   </li>
@@ -228,10 +228,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
               <p>This replaces every section. Your current text stays under Earlier versions.</p>
               <div className="actions">
                 <button className="button" disabled={busy} onClick={() => write()}>Replace the draft</button>
-                <button className="link-button" onClick={() => setConfirming(false)}>Cancel</button>
+                <button className="button ghost small" onClick={() => setConfirming(false)}>Cancel</button>
               </div>
             </div>
-          ) : <button className="link-button with-icon" disabled={busy || !ready} onClick={() => setConfirming(true)}><Icon name="sparkles" />Write the whole draft again</button>)}
+          ) : <button className="button ghost small" disabled={busy || !ready} onClick={() => setConfirming(true)}><Icon name="sparkles" />Write the whole draft again</button>)}
         </section>
       </aside>
       </div>

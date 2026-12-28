@@ -7,7 +7,7 @@ import { FIELDS, toIntake } from "@/lib/intake";
 import { loadMaterials } from "@/lib/load";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
-import { STATUS, type Status } from "@/lib/status";
+import { type Status } from "@/lib/status";
 import { IntakeForm } from "../intake-form";
 
 export const metadata: Metadata = { title: "Proposal" };
@@ -31,12 +31,12 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <ProposalHead intake={intake} about="Notes from the client call" tone={STATUS[status].tone} id={id} current="notes"><StatusLabel status={status} /></ProposalHead>
-      <dl className="facts wrap work">
+      <ProposalHead intake={intake} about="Notes from the client call" id={id} current="notes"><StatusLabel status={status} /></ProposalHead>
+      <div className="content"><dl className="panel facts">
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>
         ))}
-      </dl>
+      </dl></div>
     </>
   );
 }

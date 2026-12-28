@@ -50,7 +50,7 @@
 
   /* Colour roles: set the values per brand, keep the names */
   --color-surface: #ffffff;
-  --color-surface-sunken: #f4f4f2;
+  --color-surface-sunken: #f4f4f2;     /* the page behind the panels */
   --color-surface-dark: #000000;      /* project: side navigation */
   --color-text-on-dark: #ffffff;
   --color-text-on-dark-subtle: #b8b8b8;
@@ -60,6 +60,9 @@
   --color-text-subtle: #55555a;
   --color-text-on-brand: #ffffff;
   --color-border: #d9d9d6;
+  --color-line-on-tone: rgb(0 0 0 / 0.18); /* project: hairlines on a coloured panel */
+  --color-text-on-tone: rgb(0 0 0 / 0.8); /* project: quiet text on a coloured panel */
+  --color-hover: rgb(0 0 0 / 0.04);
   --color-border-control: #7a7a7a;
   --color-brand: #0a0a0a;
   --color-brand-hover: #3a3a3a;
@@ -84,7 +87,7 @@
 
   /* Component dimensions (project) */
   --size-control: 3rem;         /* 48: touch layouts */
-  --size-control-compact: 2rem; /* 32: dense desktop tools only */
+  --size-control-compact: 2.75rem; /* 44, and 32 from 1024 up: small buttons */
   --size-icon-small: 1rem;
   --size-icon: 1.5rem;
 
@@ -97,10 +100,11 @@
   --layout-wide: 81rem;   /* 1296: apps, dashboards, marketing */
   --layout-narrow: 54rem; /* 864: articles, long forms */
   --layout-measure: 65ch;
-  --layout-side: 15rem;   /* project: side navigation */
-  --layout-head: 3.5rem;  /* project: 56, the tabs that stay on screen */
+  --layout-side: 16.25rem; /* project: 260, side navigation */
+  --layout-head: 4rem;    /* project: the part of the top bar that stays on screen */
+  --layout-gap: var(--space-150); /* project: 12, and 20 from 768: between panels */
   --layout-label: 12rem;  /* project: section titles beside their text */
-  --layout-aside: 18rem;  /* project: guide and checks beside the page */
+  --layout-aside: 20rem;  /* project: guide and checks beside the page */
 
   /* Motion: same names as references/motion.md */
   --duration-instant: 100ms;
@@ -116,7 +120,7 @@
 }
 /* Breakpoints: 480, 768, 1024, 1440, 1768 */
 @media (min-width: 30rem) { :root { --layout-columns: 6; } }
-@media (min-width: 48rem) { :root { --layout-section: var(--space-800); --layout-card: var(--space-300); } }
+@media (min-width: 48rem) { :root { --layout-section: var(--space-800); --layout-card: var(--space-300); --layout-gap: var(--space-250); } }
 @media (min-width: 64rem) {
   :root {
     --layout-columns: 12;
@@ -124,9 +128,10 @@
     --layout-margin: var(--space-400);
     --layout-section: var(--space-1000);
     --size-control: 2.5rem; /* 40 */
+    --size-control-compact: 2rem; /* 32 */
   }
 }
 /* Large monitors: the columns and the proposal text grow, so the page still fills the screen */
 @media (min-width: 100rem) { :root { --layout-margin: var(--space-600); --layout-label: 15rem; --layout-aside: 22vw; --font-size-read: 1.25rem; --line-height-read: 2rem; } }
 /* Touch screens keep the 48 target at any width */
-@media (pointer: coarse) { :root { --size-control: 3rem; } }
+@media (pointer: coarse) { :root { --size-control: 3rem; --size-control-compact: 2.75rem; } }

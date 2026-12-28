@@ -7,7 +7,7 @@ import { checkIntake, toIntake } from "@/lib/intake";
 import { loadMaterials } from "@/lib/load";
 import { quoteIsReal, reviewProposal, SECTIONS, type Fact, type Inputs, type Sections } from "@/lib/proposal";
 import { requireMember } from "@/lib/session";
-import { STATUS, type Status } from "@/lib/status";
+import { type Status } from "@/lib/status";
 import { createClient } from "@/lib/supabase";
 import { ProposalEditor, type VersionRow } from "./editor";
 
@@ -56,8 +56,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`];
   return (
     <>
-      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"
-        tone={status === "draft" && review?.mustFix.length === 0 ? "mint" : STATUS[status].tone}><StatusLabel status={status} /></ProposalHead>
+      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} /></ProposalHead>
       <ProposalEditor
         id={id}
         canEdit={row.owner_id === member.id && ["draft", "changes_requested"].includes(status)}

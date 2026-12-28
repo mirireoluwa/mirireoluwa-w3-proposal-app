@@ -13,8 +13,10 @@ Fill in from the repo and the brief. Mark guesses "(assumed)".
 - **Direction:** the form tells you what is missing before Claude is asked to write anything.
 - **Stack:** Next.js, plain CSS with tokens, no component library.
 - **Token file:** app/tokens.css
-- **Layout:** black sidebar, then everything runs from the left margin to the right margin at every width, with no empty strip. A full-width colour block holds the company name on the left and price, timeline and call date on the right, with the tabs under it. Below: section titles, then the text or fields, then a column of help that stays in view (guide on notes; checks, client questions and versions on proposals). Warnings sit under the text they are about. The floating bar is exactly as wide as the text column. On small screens everything stacks in that order.
-- **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a delivery problem. Same colours in the list, the page block and the sidebar (lib/status.ts).
+- **Layout:** the same admin layout as the Week 2 operations dashboard. Black sidebar (260) with a white block on the current page. Grey page. Top bar: small capitals line, light title, page button on the right, a row of views with a black block on the current one, then key facts. Under it, panels with one gap everywhere: white for information, a deck colour when it asks for something. On proposals the main panel is on the left and small panels follow you on the right. The floating bar is exactly as wide as the main panel.
+- **Dashboard:** key numbers in one white panel split by hairlines, then what to act on (coloured, numbered), then the full table. The numbers are never separate coloured cards.
+- **Buttons:** black for the main action, outlined for every other action, 6px corners. Hover fills them black. Nothing gets an underline on hover, and no action is written as an underlined link.
+- **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a problem. Status is a coloured dot beside words (lib/status.ts).
 - **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk for headings, client names and big numbers, Instrument Sans for everything people read or fill in (owner's choice, from truenorthplace.com), DM Mono for counts. Instrument Sans has no naira sign or Yoruba dotted letters, so those characters alone come from Public Sans. Same family as the Week 2 dashboard.
 
 ## 2. Base system
@@ -109,13 +111,13 @@ _Project already committed to another system? Name it here, replace the values b
 - No invented numbers, quotes, customers or logos. Use marked placeholders.
 - No purple gradient heroes, gradient text, icon tiles on every card, rows of identical cards where a list is clearer, small labels above every heading, or emoji as icons.
 - **Sell and show pages** have one bold move. **Work pages** open on the task and stay calm.
-- Never put boxes, cards or pills behind list items. Use space and hairlines.
-- Deck colours mark state and selection only, and always sit beside words. Page blocks are flat and full width.
+- Never put boxes, cards or pills behind single list items. A whole list can sit in one panel. Use space and hairlines.
+- Deck colours mark state and panels that ask for something, and always sit beside words.
 
 ### Motion
 
 - Everyday motion runs 100 to 400ms, moves only `transform`, `opacity` or `clip-path`, and never delays a click. Pieces live in `components/motion.tsx`, keyframes at the end of `app/app.css`.
-- A block of colour wipes in from the left. Text and rows rise. Margin notes slide in from the right. Highlights sweep over the words they mark.
+- Panels, text and rows rise. Margin notes slide in from the right. Highlights sweep over the words they mark.
 - Only what changed moves: a rewritten section, not the whole proposal.
 - Two motion graphics: the notes that turn into a proposal on sign-in (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
 - Every wait has words beside the movement. Page placeholders and link lines wait 150ms, so fast pages don't flicker.
@@ -146,6 +148,7 @@ Corrections from the owner that apply beyond one screen. One line each, with the
 | All pages | One floating black bar for actions, one mint button in it | Owner asked for the floating controls from the white version |
 | All pages | Be bold with the deck colours and large light type | Owner found the plain white layout too weak |
 | Sign-in | Black side showing one real example, notes to proposal; no colour bands | Owner disliked the four stacked bands |
+| Dashboard and buttons | Follow the Week 2 dashboard exactly | Owner disliked the four coloured count cards and the underlined actions |
 | All pages | Fill the width, line up both edges | Owner found too much space on the right |
 | All pages | Icons beside words, never alone, 16px | They help scanning; the words carry the meaning |
 | All pages | Few words, clear type, hairlines | Owner asked for less clutter |

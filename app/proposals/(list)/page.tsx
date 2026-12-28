@@ -3,6 +3,8 @@ import Form from "next/form";
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { LinkPending } from "@/components/motion";
+import { NewProposalLink } from "@/components/new-proposal-link";
+import { Monogram } from "@/components/monogram";
 import { StatusLabel } from "@/components/status-label";
 import { TopBar } from "@/components/top-bar";
 import { todayInLagos } from "@/lib/intake";
@@ -38,15 +40,15 @@ const inDays = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /** The line under a key number: how long the oldest one has sat still, because that's the one to chase. */
 function standing(key: string, first: { updated_at: string } | undefined, now: Date) {
-  if (!first) return "None right now";
+  if (!first) return "None";
   if (key === "sent") return `Latest: ${when(first.updated_at, now)}`;
   const days = daysSince(first.updated_at, now);
-  return days < 1 ? "All changed in the last day" : `Oldest untouched for ${inDays(days)}`;
+  return days < 1 ? "Under a day old" : `Oldest: ${inDays(days)}`;
 }
 
-function untouched(iso: string, now: Date) {
+function age(iso: string, now: Date) {
   const days = daysSince(iso, now);
-  return days < 1 ? "Changed in the last day" : `Untouched for ${inDays(days)}`;
+  return days < 1 ? "less than a day" : inDays(days);
 }
 
 /** Letters, numbers and a few name marks only, so a search can never change the query around it. */
@@ -85,23 +87,24 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
         views={[{ href: "/proposals", label: "All", current: !stage }, ...stages.map((s) => ({ href: `/proposals?stage=${s.key}`, label: s.label, current: s.key === stage?.key }))]}
         side={<div className="topbar-side">
           <span className="updated">Updated {time.format(now)} WAT</span>
-          {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="filePlus" />New proposal</Link>}
+          {canWrite && total > 0 && <NewProposalLink className="button" />}
         </div>} />
       <div className="content enter">
         {total === 0 ? (
           <section className="panel empty">
             <h2>{canWrite ? "Your first proposal starts with a call" : "Nothing to review yet"}</h2>
-            <p>{canWrite ? "Add the notes from your last client call and Claude will write the first draft." : "Proposals appear here once a salesperson submits them."}</p>
-            {canWrite && <Link className="button" href="/proposals/new" prefetch={false}><Icon name="filePlus" />New proposal</Link>}
+            <p>{canWrite ? "Add your notes and Claude writes the first draft." : "Proposals appear here once a salesperson submits them."}</p>
+            {canWrite && <NewProposalLink className="button" />}
           </section>
         ) : !filtered && (
           <>
             <section className="panel" aria-labelledby="numbers">
-              <div className="panel-head"><h2 id="numbers" className="eyebrow">Key numbers</h2><p className="note">How many proposals sit at each stage</p></div>
+              <div className="panel-head"><h2 id="numbers" className="eyebrow">Key numbers</h2></div>
+              <div className="flow" aria-hidden="true">{stages.filter((s) => s.count > 0).map((s) => <i key={s.key} data-tone={s.tone} style={{ flexGrow: s.count }} />)}</div>
               <dl className="kpis" style={{ "--n": stages.length } as React.CSSProperties}>
                 {stages.map((s) => (
                   <div key={s.key}>
-                    <dt>{s.label}</dt>
+                    <dt className="dot" data-tone={s.tone}>{s.label}</dt>
                     <dd className="figure">{s.count}</dd>
                     <dd className="delta">{standing(s.key, s.first[0], now)}</dd>
                   </div>
@@ -120,8 +123,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                           <li key={p.id}>
                             <Link href={openAt(p)}>
                               <strong>{p.company_name || "Company not entered"}</strong><Icon name="right" />
-                              <span className="eyebrow">{STATUS[p.status as Status].label} · {untouched(p.updated_at, now)}</span>
-                              <span>{p.client_name ? `For ${p.client_name}` : "Client not entered"}</span>
+                              <span>{[p.client_name, p.status !== s.statuses[0] && STATUS[p.status as Status].label, age(p.updated_at, now)].filter(Boolean).join(" · ")}</span>
                               <LinkPending />
                             </Link>
                           </li>
@@ -147,7 +149,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
               </Form>
               {filtered && (
                 <>
-                  <p>Showing {stage ? stage.label.toLowerCase() : "all stages"}{q && ` matching “${q}”`}.</p>
+                  {q && <p>Results for “{q}”</p>}
                   <Link className="button ghost" href="/proposals">Show all {total}</Link>
                 </>
               )}
@@ -164,6 +166,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                   {data.map((p) => (
                     <li key={p.id}>
                       <Link href={openAt(p)}>
+                        <Monogram name={p.company_name} />
                         <span className="row-main">
                           <strong>{p.company_name || "Company not entered"}</strong>
                           <span>{p.client_name || "Client not entered"}</span>
@@ -179,7 +182,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 </ul>
               </>
             )}
-            {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent. Search to find an older one.</p>}
+            {data.length === LIMIT && <p className="note">The {LIMIT} most recent. Search for older ones.</p>}
           </section>
         )}
       </div>

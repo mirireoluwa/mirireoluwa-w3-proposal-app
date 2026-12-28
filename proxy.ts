@@ -22,7 +22,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // Checks the session's signature here instead of asking Supabase each time, and renews it when it has run out.
+  await supabase.auth.getClaims();
   return response;
 }
 

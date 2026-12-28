@@ -2,10 +2,10 @@ import { Icon, type IconName } from "@/components/icon";
 import { goTo } from "@/components/action-bar";
 import { checkIntake, FIELDS, type FieldKey, type Intake } from "@/lib/intake";
 
-export const GROUPS: { id: string; title: string; about: string; icon: IconName }[] = [
-  { id: "client", title: "Client and call", about: "Who the proposal is for, and when you spoke.", icon: "user" },
-  { id: "need", title: "What the client needs", about: "The problem in their words. This becomes the introduction.", icon: "target" },
-  { id: "offer", title: "What we're offering", about: "The work, the timing and the price you agreed to propose.", icon: "package" },
+export const GROUPS: { id: string; title: string; icon: IconName }[] = [
+  { id: "client", title: "Client and call", icon: "user" },
+  { id: "need", title: "What the client needs", icon: "target" },
+  { id: "offer", title: "What we're offering", icon: "package" },
 ];
 
 /** Beside the form: how far along the notes are, and how to write ones that make a good draft. */
@@ -34,19 +34,19 @@ export function NotesGuide({ fields }: { fields: Intake }) {
         </ul>
       </section>
       <section className="panel">
-        <h2>Notes that make a good draft</h2>
+        <h2>Good notes</h2>
         <ul className="tips">
-          <li><Icon name="quote" /><span>Use the client&apos;s own words for the problem.</span></li>
-          <li><Icon name="tag" /><span>Write figures out in full, with the currency. Claude can only use numbers it finds here.</span></li>
-          <li><Icon name="help" /><span>Not decided yet? Leave it blank. The draft will say “To confirm” instead of guessing.</span></li>
+          <li><Icon name="quote" /><span>Use the client&apos;s own words</span></li>
+          <li><Icon name="tag" /><span>Give figures with their currency</span></li>
+          <li><Icon name="help" /><span>Not decided? Leave it blank</span></li>
         </ul>
       </section>
       <section className="panel" data-tone="lavender">
-        <h2>What happens next</h2>
+        <h2>Next</h2>
         <ol className="numbered">
-          <li>Claude writes a first draft from these notes.</li>
-          <li>You check it and change anything you like.</li>
-          <li>A colleague approves it before the client sees it.</li>
+          <li>Claude drafts it</li>
+          <li>You check and edit it</li>
+          <li>A colleague approves it</li>
         </ol>
       </section>
     </aside>

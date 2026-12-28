@@ -68,7 +68,7 @@ const ORDERS =
 export const suspiciousText = (material: Material) => material.body.match(ORDERS)?.[0] ?? null;
 
 /** `claim` is the exact text to take out, when that alone would fix it. */
-export type Issue = { section: SectionKey | null; message: string; claim?: string };
+export type Issue = { section: SectionKey | null; kind: "gap" | "figure" | "quote" | "look"; message: string; claim?: string };
 export type Review = {
   /** Must be fixed before a colleague can review the proposal. */
   mustFix: Issue[];
@@ -93,8 +93,8 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
 
   for (const { key, title } of SECTIONS) {
     const text = sections[key];
-    if (!text.trim()) { mustFix.push({ section: key, message: `${title} is empty.` }); continue; }
-    for (const gap of new Set(text.match(TO_CONFIRM) ?? [])) mustFix.push({ section: key, message: `Fill in ${gap}.` });
+    if (!text.trim()) { mustFix.push({ section: key, kind: "gap", message: `${title} is empty.` }); continue; }
+    for (const gap of new Set(text.match(TO_CONFIRM) ?? [])) mustFix.push({ section: key, kind: "gap", message: `Fill in ${gap}.` });
 
     const seen = new Set<string>();
     for (const claim of findClaims(text)) {
@@ -102,13 +102,13 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
       if (seen.has(id)) continue;
       seen.add(id);
       if (claim.kind === "promise") {
-        if (!supported(claim)) lookAt.push({ section: key, message: `“${claim.text}” is a promise your notes don't make.` });
+        if (!supported(claim)) lookAt.push({ section: key, kind: "look", message: `“${claim.text}” is a promise your notes don't make.` });
       } else if (!supported(claim)) {
-        mustFix.push({ section: key, message: `The ${NAMES[claim.kind]} “${claim.text}” isn't in your notes or material.`, claim: claim.text });
+        mustFix.push({ section: key, kind: "figure", message: `The ${NAMES[claim.kind]} “${claim.text}” isn't in your notes or material.`, claim: claim.text });
       } else if (key === "pricing" && claim.kind === "money" && priceClaims.length > 0 && !priceNotes(claim)) {
-        mustFix.push({ section: key, message: `“${claim.text}” isn't in your Estimated pricing notes.` });
+        mustFix.push({ section: key, kind: "figure", message: `“${claim.text}” isn't in your Estimated pricing notes.` });
       } else if (key === "timeline" && claim.kind === "duration" && timeClaims.length > 0 && !timeNotes(claim)) {
-        mustFix.push({ section: key, message: `“${claim.text}” isn't in your Proposed timeline notes.` });
+        mustFix.push({ section: key, kind: "figure", message: `“${claim.text}” isn't in your Proposed timeline notes.` });
       }
     }
   }
@@ -118,21 +118,21 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
     if (!sections[section].trim() || sections[section].match(TO_CONFIRM)) return;
     const written = supportFrom([sections[section]]);
     const lost = [...new Set(claims.filter((c) => !written(c)).map((c) => c.text))];
-    for (const text of lost) mustFix.push({ section, message: `Your ${label} notes say “${text}”, but this section doesn't.` });
+    for (const text of lost) mustFix.push({ section, kind: "figure", message: `Your ${label} notes say “${text}”, but this section doesn't.` });
   };
   missing(priceClaims, "pricing", "Estimated pricing");
   missing(timeClaims, "timeline", "Proposed timeline");
 
   for (const fact of facts) {
     if (!quoteIsReal(fact, materials)) {
-      mustFix.push({ section: fact.section, message: `“${fact.statement}” cites words that aren't in ${fact.source || "the material"}.` });
+      mustFix.push({ section: fact.section, kind: "quote", message: `“${fact.statement}” cites words that aren't in ${fact.source || "the material"}.` });
     }
   }
-  for (const blocker of checkIntake(intake).blockers) mustFix.push({ section: null, message: `In the notes: ${blocker.message}` });
+  for (const blocker of checkIntake(intake).blockers) mustFix.push({ section: null, kind: "gap", message: `In the notes: ${blocker.message}` });
 
   const changed: string[] = FIELDS.filter((f) => (basedOn[f.key] ?? "") !== intake[f.key]).map((f) => f.label);
   const before = [...(basedOn.material_ids ?? [])].sort().join();
   if (before !== materials.map((m) => m.id).sort().join()) changed.push("Supporting material");
-  if (changed.length > 0) lookAt.unshift({ section: null, message: `Changed since this draft was written: ${changed.join(", ")}.` });
+  if (changed.length > 0) lookAt.unshift({ section: null, kind: "look", message: `Changed since this draft was written: ${changed.join(", ")}.` });
   return { mustFix, lookAt };
 }

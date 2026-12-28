@@ -26,8 +26,8 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
 
   try {
     const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return { ok: false, code: "signed_out" };
+    const { data: auth } = await supabase.auth.getClaims();
+    if (!auth) return { ok: false, code: "signed_out" };
 
     const { data, error } = await supabase.rpc("save_intake", {
       p_client_key: clientKey, p_fields: fields, p_proposal_id: id, p_expected_version: version,
@@ -42,7 +42,7 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
     let twin: Twin | null = null;
     if (fields.client_email.trim() && fields.date_of_call) {
       const { data: twins } = await supabase.from("proposals").select("id, company_name")
-        .eq("owner_id", auth.user.id).eq("client_email", fields.client_email.trim().toLowerCase())
+        .eq("owner_id", auth.claims.sub).eq("client_email", fields.client_email.trim().toLowerCase())
         .eq("date_of_call", fields.date_of_call).neq("id", data.id).limit(1);
       twin = twins?.[0] ?? null;
     }

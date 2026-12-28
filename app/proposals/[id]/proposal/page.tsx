@@ -17,6 +17,9 @@ export const metadata: Metadata = { title: "Proposal" };
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const STALE_CALL = 5 * 60 * 1000;
 
+/** "claude-sonnet-5-6" reads better as "Sonnet 5.6". */
+const modelName = (id: string) => id.replace(/^claude-(\w)(\w*)-(\d+)-(\d+).*$/, (_, a, rest, major, minor) => `${a.toUpperCase()}${rest} ${major}.${minor}`);
+
 function describe(kind: string, changed: string | null) {
   const title = SECTIONS.find((s) => s.key === changed)?.title;
   if (kind === "draft") return "Written by Claude";
@@ -77,7 +80,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
         version={version && review ? {
           number: version.number,
-          cost: spend?.cost_usd != null ? `${spend.model}, ${Math.round((spend.duration_ms ?? 0) / 1000)} seconds, $${spend.cost_usd.toFixed(4)}` : null,
+          cost: spend?.cost_usd != null ? [modelName(spend.model), `${Math.round((spend.duration_ms ?? 0) / 1000)} seconds`, `$${spend.cost_usd.toFixed(4)}`] : [],
           sections: version.sections as Sections, questions: version.questions as string[],
           facts: facts.map((f) => ({ ...f, real: quoteIsReal(f, materials) })),
           review,

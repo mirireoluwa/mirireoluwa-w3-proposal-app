@@ -38,7 +38,7 @@
   --font-size-h1-large: 2rem;     --line-height-h1-large: 2.25rem;
   --font-size-display: 2.5rem;    --line-height-display: 3rem;   /* project: marketing hero only */
   --font-size-display-large: 3.5rem; --line-height-display-large: 4rem; /* project: marketing hero, 1024 up */
-  --font-size-read: 1.125rem;     --line-height-read: 1.75rem;   /* project: the proposal itself */
+  --font-size-read: 1rem;         --line-height-read: 1.5rem;    /* project: the proposal itself */
   --font-weight-light: 300;       /* project: display sizes only */
   --letter-spacing-display: -0.02em;
   --font-weight-regular: 400;
@@ -63,6 +63,7 @@
   --color-line-on-tone: rgb(0 0 0 / 0.18); /* project: hairlines on a coloured panel */
   --color-text-on-tone: rgb(0 0 0 / 0.8); /* project: quiet text on a coloured panel */
   --color-hover: rgb(0 0 0 / 0.04);
+  --color-hover-on-tone: rgb(0 0 0 / 0.1); /* project */
   --color-border-control: #7a7a7a;
   --color-brand: #0a0a0a;
   --color-brand-hover: #3a3a3a;
@@ -131,7 +132,7 @@
     --size-control-compact: 2rem; /* 32 */
   }
 }
-/* Large monitors: the columns and the proposal text grow, so the page still fills the screen */
-@media (min-width: 100rem) { :root { --layout-margin: var(--space-600); --layout-label: 15rem; --layout-aside: 22vw; --font-size-read: 1.25rem; --line-height-read: 2rem; } }
+/* Large monitors: the columns grow, so the page still fills the screen */
+@media (min-width: 100rem) { :root { --layout-margin: var(--space-600); --layout-label: 15rem; --layout-aside: 22vw; } }
 /* Touch screens keep the 48 target at any width */
 @media (pointer: coarse) { :root { --size-control: 3rem; --size-control-compact: 2.75rem; } }

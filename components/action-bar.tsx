@@ -63,7 +63,7 @@ export function WritingBar({ what, timed }: { what: string; timed: boolean }) {
       <div className="bar-row">
         <div className="bar-text">
           <p className="bar-title"><Spinner />Claude is {what}</p>
-          <p>This can take a minute or two. You can leave this page and come back.</p>
+          <p>Up to two minutes. You can leave and come back.</p>
         </div>
         {timed && <span className="bar-time" aria-hidden="true">{seconds} s</span>}
       </div>

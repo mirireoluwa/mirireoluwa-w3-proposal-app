@@ -42,7 +42,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
     <section className="panel form-group" aria-labelledby="material-title">
       <header>
         <h2 id="material-title"><Icon name="clip" />Supporting material</h2>
-        <p className="note">Optional. A past proposal, a case study or the client&apos;s brief gives Claude more to work with.</p>
+        <p className="note">Optional: a past proposal, case study or brief.</p>
       </header>
       <div className="fields">
       {!id ? <p className="field-hint">You can add material once the first field is saved.</p> : (
@@ -58,7 +58,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
                       <p className="material-text" tabIndex={0}>{m.body}</p>
                     </details>
                     <button type="button" className="button ghost small" disabled={busy} onClick={() => remove(m.id)} aria-label={`Remove ${m.name}`}>Remove</button>
-                    {orders && <p className="field-hint">This contains “{orders}”, which reads like orders to an AI. Claude is told to ignore it, but check where the file came from.</p>}
+                    {orders && <p className="field-hint">“{orders}” reads like orders to an AI. Claude is told to ignore it, but check where this came from.</p>}
                   </li>
                 );
               })}

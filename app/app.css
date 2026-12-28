@@ -322,7 +322,7 @@ summary { min-height: var(--size-control); padding-block: var(--space-100); curs
   
   .section-head { display: grid; align-content: start; justify-content: start; gap: var(--space-150); }
 }
-.prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-150); max-width: 80ch; font-size: var(--font-size-read); line-height: var(--line-height-read); overflow-wrap: anywhere; }
+.prose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-150); max-width: 80ch; color: var(--color-text-read); font-size: var(--font-size-read); line-height: var(--line-height-read); overflow-wrap: anywhere; }
 .prose p { white-space: pre-line; }
 .prose ul { display: grid; gap: var(--space-050); padding-left: var(--space-250); }
 mark { background: var(--color-yellow); color: var(--color-text); padding-inline: var(--space-025); box-decoration-break: clone; -webkit-box-decoration-break: clone; }

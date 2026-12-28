@@ -151,3 +151,13 @@ test("another salesperson's proposal looks like it doesn't exist", async ({ page
   await stranger.goto(page.url());
   await expect(stranger.getByText("We can't find that page")).toBeVisible();
 });
+
+test("the stage blocks filter the list", async ({ page }) => {
+  await signIn(page, "sales");
+  await page.getByRole("link", { name: /Being written/ }).click();
+  await expect(page.getByText("Showing being written.")).toBeVisible();
+  await page.goto("/proposals?stage=sent");
+  await expect(page.getByRole("heading", { name: "Nothing here right now" })).toBeVisible();
+  await page.goto("/proposals?stage=nonsense&stage=x");
+  await expect(page.locator(".rows a").first()).toBeVisible();
+});

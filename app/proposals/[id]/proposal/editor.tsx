@@ -2,24 +2,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Findings } from "@/components/findings";
+import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
 import { ProposalText } from "@/components/proposal-text";
-import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
+import { MAX_SECTION, SECTIONS, type Fact, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import { restoreVersion, saveSection } from "../actions";
 
 export type VersionRow = { number: number; what: string; when: string };
 type Version = { number: number; cost: string | null; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
   id: string; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
-  heading: { client: string; salesperson: string; date: string };
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
 
-const longDate = (iso: string) => iso && new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, canEdit, ready, running, version, history, heading }: Props) {
+export function ProposalEditor({ id, canEdit, ready, running, version, history }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -27,6 +25,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
   const [undo, setUndo] = useState<Undo | null>(null);
   const [problem, setProblem] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [step, setStep] = useState(0);
   const claimed = useRef(false);
 
   // Started in another tab, or before a reload: check back until it's done.
@@ -83,18 +82,15 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
   }
 
   const progress = (writing || elsewhere) && (
-    <p className="notice" data-tone="mint" role="status">
-      <span className="working" aria-hidden="true" />
-      Claude is writing. This can take a minute or two. You can leave this page and come back.
-    </p>
+    <WritingBar what={writing && writing !== "all" ? `rewriting ${SECTIONS.find((s) => s.key === writing)?.title}` : "writing"} />
   );
   const alert = problem && <p className="notice" data-tone="coral" role="alert">{problem}</p>;
 
   if (!version) {
     return (
-      <div className="wrap">
+      <div className="wrap work">
         {alert}
-        {progress || (
+        {progress ? <>{SECTIONS.slice(0, 4).map((s) => <div key={s.key} className="skeleton" aria-hidden="true"><i /><i /><i /></div>)}{progress}</> : (
           <div className="empty">
             <h2>No draft yet</h2>
             {!canEdit ? <p>The salesperson hasn&apos;t written this proposal yet.</p>
@@ -108,56 +104,46 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
   }
 
   const { sections, review, facts, questions } = version;
-  const items = (issues: Issue[]) => issues.map((i) => ({ target: i.section && `section-${i.section}`, message: i.message }));
-  const wrong = (key: SectionKey) => review.mustFix.flatMap((i) => (i.section === key && i.claim ? [i.claim] : []));
+  const { mustFix, lookAt } = review;
+  const at = Math.min(step, Math.max(mustFix.length - 1, 0));
+  const current = mustFix.at(at);
   const edit = (key: SectionKey) => setOpen({ section: key, mode: "edit", before: sections[key], text: sections[key] });
-  const fixes = (issue: Issue) => {
-    const { section, claim } = issue;
-    if (!canEdit || open) return null;
-    if (!section) return <Link href={`/proposals/${id}`}>Open the notes</Link>;
-    return (
-      <>
-        <button type="button" className="link-button" disabled={busy} onClick={() => edit(section)}>Edit it</button>
-        {claim && section !== "next_steps" && (
-          <button type="button" className="link-button" disabled={busy || !ready}
-            onClick={() => write(section, `Take out “${claim}”. It isn't in the notes. Don't replace it with another figure.`)}>Rewrite without it</button>
-        )}
-      </>
-    );
+  const choose = (to: number) => {
+    setStep(to);
+    const target = mustFix[to].section;
+    if (target) goTo(`section-${target}`);
   };
+  const whole = [...(canEdit ? [] : mustFix), ...lookAt].filter((i) => !i.section);
   return (
-    <div className="wrap">
+    <div className="wrap work">
       {alert}
-      {progress}
-      <div className="form-layout">
-        <article className="form proposal" aria-label="Proposal">
-          <header>
-            <p className="proposal-title">Proposal for {heading.client}</p>
-            <p className="note">Prepared by {heading.salesperson}, {longDate(heading.date)}</p>
-          </header>
-          {SECTIONS.map(({ key, title }) => {
-            const mine = open?.section === key ? open : null;
-            return (
-              <section key={key} id={`section-${key}`} tabIndex={-1} aria-labelledby={`title-${key}`} aria-busy={writing === key || writing === "all"}>
-                <div className="section-head">
-                  <h2 id={`title-${key}`}>{title}</h2>
-                  {canEdit && !open && (
-                    <span className="section-tools">
-                      <button className="link-button" disabled={busy} aria-label={`Edit ${title}`}
-                        onClick={() => edit(key)}>Edit</button>
-                      {key !== "next_steps" && <button className="link-button" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
-                        onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}>Rewrite</button>}
-                    </span>
-                  )}
-                </div>
-                <div className="section-body">
+      {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
+      <article className="proposal" aria-label="Proposal">
+        {SECTIONS.map(({ key, title }) => {
+          const mine = open?.section === key ? open : null;
+          const wrong = mustFix.flatMap((i) => (i.section === key && i.claim ? [i.claim] : []));
+          const look = lookAt.filter((i) => i.section === key);
+          return (
+            <section key={key} id={`section-${key}`} tabIndex={-1} aria-labelledby={`title-${key}`} aria-busy={writing === key || writing === "all"}>
+              <div className="section-head">
+                <h2 id={`title-${key}`}>{title}</h2>
+                {canEdit && !open && (
+                  <span className="section-tools">
+                    <button className="link-button" disabled={busy} aria-label={`Edit ${title}`}
+                      onClick={() => edit(key)}>Edit</button>
+                    {key !== "next_steps" && <button className="link-button" disabled={busy || !ready} aria-label={`Rewrite ${title}`}
+                      onClick={() => setOpen({ section: key, mode: "rewrite", before: sections[key], text: "" })}>Rewrite</button>}
+                  </span>
+                )}
+              </div>
+              <div className="section-body">
                 {mine?.mode === "edit" ? (
                   <div className="field">
                     <label className="visually-hidden" htmlFor={`edit-${key}`}>{title}</label>
                     <textarea id={`edit-${key}`} autoFocus rows={6} maxLength={MAX_SECTION} value={mine.text} onChange={(e) => setOpen({ ...mine, text: e.target.value })} aria-describedby={`edit-${key}-help`} />
                     <p className="field-hint" id={`edit-${key}-help`}>Start a line with “- ” to make a list.</p>
                   </div>
-                ) : <ProposalText text={sections[key]} wrong={wrong(key)} />}
+                ) : <ProposalText text={sections[key]} wrong={wrong} />}
                 {mine?.mode === "rewrite" && (
                   <div className="field">
                     <label htmlFor={`ask-${key}`}>What should change?</label>
@@ -165,35 +151,30 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
                     <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts belong in the notes. The other sections stay as they are.</p>
                   </div>
                 )}
-                {mine && (
-                  <div className="actions">
-                    {mine.mode === "edit"
-                      ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, key, mine.before, mine.text))}>Save</button>
-                      : <button className="button" disabled={busy} onClick={() => write(key, mine.text)}>{writing === key ? "Rewriting…" : "Rewrite section"}</button>}
-                    <button className="link-button" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button>
-                  </div>
-                )}
                 {undo?.section === key && !open && (
                   <p className="note" role="status">Rewritten. <button className="link-button" disabled={busy}
                     onClick={() => change(() => saveSection(id, key, sections[key], undo.before))}>Put the old text back</button></p>
                 )}
-                </div>
-              </section>
-            );
-          })}
-        </article>
+              </div>
+              <ul className="margin">
+                {mustFix.map((issue, i) => issue.section === key && (
+                  <li key={issue.message} data-tone="coral">
+                    {canEdit && !open ? <button type="button" aria-pressed={i === at} onClick={() => choose(i)}>{issue.message}</button> : issue.message}
+                  </li>
+                ))}
+                {look.map((issue) => <li key={issue.message} data-tone="lavender">{issue.message}</li>)}
+              </ul>
+            </section>
+          );
+        })}
+      </article>
 
-        <aside className="checks" aria-labelledby="checks-title">
-          <div className="checks-now">
-          <h2 id="checks-title">{review.mustFix.length === 0 ? "Matches your notes" : `${review.mustFix.length} to fix before review`}</h2>
-          {review.mustFix.length === 0 && <p>Every figure, date and address here is in your notes or material. Read it through before you send it for review.</p>}
-          <Findings title={null} items={review.mustFix.map((i) => ({ target: i.section && `section-${i.section}`, message: i.message, actions: fixes(i) }))} tone="coral" />
-          <Findings title="Worth checking" items={items(review.lookAt)} tone="lavender" />
-          </div>
-          <div className="checks-more">
-          {questions.length > 0 && (
-            <div className="findings"><h3>Questions for the client</h3><ul data-tone="yellow">{questions.map((q) => <li key={q}><span>{q}</span></li>)}</ul></div>
-          )}
+      <div className="behind">
+        {questions.length > 0 && (
+          <section aria-labelledby="questions-title"><h2 id="questions-title">Questions for the client</h2><ul>{questions.map((q) => <li key={q}>{q}</li>)}</ul></section>
+        )}
+        <section aria-labelledby="behind-title">
+          <h2 id="behind-title">Behind this draft</h2>
           {facts.length > 0 && (
             <details>
               <summary>Facts from your material ({facts.length})</summary>
@@ -229,10 +210,33 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
                 <button className="link-button" onClick={() => setConfirming(false)}>Cancel</button>
               </div>
             </div>
-          ) : <button className="link-button start" disabled={busy || !ready} onClick={() => setConfirming(true)}>Write the whole draft again</button>)}
-          </div>
-        </aside>
+          ) : <button className="link-button" disabled={busy || !ready} onClick={() => setConfirming(true)}>Write the whole draft again</button>)}
+        </section>
       </div>
+
+      {progress || (open ? (
+        <ActionBar title={`${open.mode === "edit" ? "Editing" : "Rewriting"} ${SECTIONS.find((s) => s.key === open.section)?.title}`}
+          message={open.mode === "edit" ? "Your changes are checked against the notes when you save." : "Claude rewrites this section only."}>
+          <button className="button quiet" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button>
+          {open.mode === "edit"
+            ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>Save</button>
+            : <button className="button" disabled={busy} onClick={() => write(open.section, open.text)}>Rewrite section</button>}
+        </ActionBar>
+      ) : (
+        <ActionBar title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
+          message={current?.message ?? "Every figure, date and address is in your notes or material. Read it through before review."}
+          steps={{ at, count: mustFix.length, go: choose }}>
+          {canEdit && current && (current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (
+            <>
+              <button type="button" className={current.claim ? "button quiet" : "button"} disabled={busy} onClick={() => edit(current.section!)}>Edit it</button>
+              {current.claim && current.section !== "next_steps" && (
+                <button type="button" className="button" disabled={busy || !ready}
+                  onClick={() => write(current.section!, `Take out “${current.claim}”. It isn't in the notes. Don't replace it with another figure.`)}>Rewrite without it</button>
+              )}
+            </>
+          ))}
+        </ActionBar>
+      ))}
     </div>
   );
 }

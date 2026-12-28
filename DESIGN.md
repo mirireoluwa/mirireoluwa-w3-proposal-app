@@ -13,7 +13,8 @@ Fill in from the repo and the brief. Mark guesses "(assumed)".
 - **Direction:** the form tells you what is missing before Claude is asked to write anything.
 - **Stack:** Next.js, plain CSS with tokens, no component library.
 - **Token file:** app/tokens.css
-- **Layout:** black sidebar, then one centred 1216 column shared by the header and the content. Company, tabs and state sit in one header line. From 1280, section titles sit left of their text. A panel on the right holds what to fix, with the action beside each item. On small screens the fixes come first, then the text, then the rest.
+- **Layout:** black sidebar, then a full-width colour block with the company name in large light type and the tabs under it. Below, section titles sit left of their text, and what needs attention sits in the margin beside the section it is about. A black floating bar holds the one next thing to do and its buttons. On small screens everything stacks and margin notes follow their text.
+- **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a delivery problem. Same colours in the list, the page block and the sign-in page (lib/status.ts).
 - **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk, with DM Mono for counts. Same family as the Week 2 dashboard.
 
 ## 2. Base system
@@ -109,7 +110,7 @@ _Project already committed to another system? Name it here, replace the values b
 - No purple gradient heroes, gradient text, icon tiles on every card, rows of identical cards where a list is clearer, small labels above every heading, or emoji as icons.
 - **Sell and show pages** have one bold move. **Work pages** open on the task and stay calm.
 - Never put boxes, cards or pills behind list items. Use space and hairlines.
-- Deck colours mark state and selection only, and always sit beside words.
+- Deck colours mark state and selection only, and always sit beside words. Page blocks are flat and full width.
 
 ## 10. Check before done
 
@@ -133,4 +134,6 @@ Corrections from the owner that apply beyond one screen. One line each, with the
 |---|---|---|
 | Lists | No boxes behind items | Owner's standing preference |
 | All pages | Keep the black sidebar and Koya style | Owner tried a white minimalist version and came back to this |
+| All pages | One floating black bar for actions, one mint button in it | Owner asked for the floating controls from the white version |
+| All pages | Be bold with the deck colours and large light type | Owner found the plain white layout too weak |
 | All pages | Few words, clear type, hairlines | Owner asked for less clutter |

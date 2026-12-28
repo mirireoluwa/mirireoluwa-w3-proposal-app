@@ -3,29 +3,47 @@ import Link from "next/link";
 import { StatusLabel } from "@/components/status-label";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
-import type { Status } from "@/lib/status";
+import { STAGES, type Status } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Proposals" };
 
 const LIMIT = 100;
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default async function ProposalsPage() {
+export default async function ProposalsPage({ searchParams }: { searchParams: Promise<{ stage?: string | string[] }> }) {
   const member = await requireMember();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("proposals")
-    .select("id, company_name, client_name, estimated_pricing, status, updated_at")
-    .order("updated_at", { ascending: false }).limit(LIMIT);
-  if (error) throw new Error(`Listing proposals failed: ${error.code} ${error.message}`);
+  const { stage: wanted } = await searchParams;
+  const stage = STAGES.find((s) => s.key === wanted);
+  const listed = supabase.from("proposals").select("id, company_name, client_name, estimated_pricing, status, updated_at");
+  const [{ data, error }, ...counts] = await Promise.all([
+    (stage ? listed.in("status", stage.statuses) : listed).order("updated_at", { ascending: false }).limit(LIMIT),
+    ...STAGES.map((s) => supabase.from("proposals").select("id", { count: "exact", head: true }).in("status", s.statuses)),
+  ]);
+  const failed = error ?? counts.find((c) => c.error)?.error;
+  if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
+  const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0 })).filter((s) => s.key !== "problem" || s.count > 0 || s === stage);
+  const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const canWrite = member.role !== "approver";
 
   return (
-    <div className="wrap list-page">
-      <div className="page-head">
+    <>
+      <div className="wrap page-head">
         <h1>Proposals</h1>
-        {canWrite && data.length > 0 && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
+        {canWrite && total > 0 && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
       </div>
-      {data.length === 0 ? (
+      {total > 0 && (
+        <nav className="stages" aria-label="Filter by stage">
+          {stages.map((s) => (
+            <Link key={s.key} href={s.key === stage?.key ? "/proposals" : `/proposals?stage=${s.key}`} data-tone={s.tone} aria-current={s.key === stage?.key || undefined}>
+              <strong>{s.count}</strong><span>{s.label}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+      <div className="wrap work">
+      {stage && <p className="filter">Showing {stage.label.toLowerCase()}. <Link href="/proposals">Show all {total}</Link></p>}
+      {stage && data.length === 0 ? <div className="empty"><h2>Nothing here right now</h2></div> : data.length === 0 ? (
         <div className="empty">
           <h2>{canWrite ? "No proposals yet" : "Nothing to review"}</h2>
           <p>{canWrite ? "Start with the notes from your last client call." : "Proposals appear here once a salesperson submits them."}</p>
@@ -52,6 +70,7 @@ export default async function ProposalsPage() {
         </>
       )}
       {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent proposals.</p>}
-    </div>
+      </div>
+    </>
   );
 }

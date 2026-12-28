@@ -49,7 +49,7 @@ test("a missing price is shown as a gap, not guessed", async ({ page }) => {
 test("invented figures are caught, and fixing them clears the list", async ({ page }) => {
   await draft(page, "Invents Ltd");
   await expect(page.getByRole("heading", { name: "3 to fix before review" })).toBeVisible();
-  await expect(page.getByText("“40%” isn't in your notes")).toBeVisible();
+  await expect(section(page, "Introduction")).toContainText("“40%” isn't in your notes");
   await page.getByRole("button", { name: "Edit Introduction" }).click();
   await page.getByRole("textbox", { name: "Introduction" }).fill("Thank you for your time.");
   await page.getByRole("button", { name: "Save" }).click();
@@ -103,7 +103,7 @@ test("a made-up quote is caught", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Remove Pasted notes" })).toBeVisible();
   await page.getByRole("button", { name: "Continue to the proposal" }).click();
   await page.getByRole("button", { name: "Write the draft" }).click();
-  await expect(page.getByText("cites words that aren't in")).toBeVisible();
+  await expect(page.getByText("cites words that aren't in").first()).toBeVisible();
 });
 
 test("files that can't be read say why", async ({ page }) => {
@@ -175,5 +175,17 @@ test("editing the notes after drafting is pointed out", async ({ page }) => {
   await page.getByLabel("Estimated pricing").fill("₦5,000,000");
   await page.getByRole("button", { name: "Continue to the proposal" }).click();
   await expect(page.getByText("Changed since this draft was written: Estimated pricing.")).toBeVisible();
-  await expect(page.getByText("“₦4,500,000” isn't in your notes")).toBeVisible();
+  await expect(section(page, "Pricing")).toContainText("“₦4,500,000” isn't in your notes");
+});
+
+test("the floating bar walks through every fix", async ({ page }) => {
+  await draft(page, "Invents Steps");
+  const bar = page.getByRole("region", { name: "3 to fix before review" });
+  await expect(bar).toContainText("“40%”");
+  await bar.getByRole("button", { name: "Next fix" }).click();
+  await expect(bar).toContainText("“₦2,000,000”");
+  await expect(bar.getByText("2/3")).toBeVisible();
+  await expect(section(page, "Pricing")).toBeInViewport();
+  await section(page, "Introduction").getByRole("button", { name: /40%/ }).click();
+  await expect(bar.getByText("1/3")).toBeVisible();
 });

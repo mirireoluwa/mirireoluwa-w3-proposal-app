@@ -38,6 +38,9 @@
   --font-size-h1-large: 2rem;     --line-height-h1-large: 2.25rem;
   --font-size-display: 2.5rem;    --line-height-display: 3rem;   /* project: marketing hero only */
   --font-size-display-large: 3.5rem; --line-height-display-large: 4rem; /* project: marketing hero, 1024 up */
+  --font-size-read: 1.125rem;     --line-height-read: 1.75rem;   /* project: the proposal itself */
+  --font-weight-light: 300;       /* project: display sizes only */
+  --letter-spacing-display: -0.02em;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
@@ -52,6 +55,7 @@
   --color-text-on-dark: #ffffff;
   --color-text-on-dark-subtle: #b8b8b8;
   --color-line-on-dark: #3a3a3a;
+  --color-surface-dark-raised: #262626; /* project: quiet buttons on the floating bar */
   --color-text: #0a0a0a;
   --color-text-subtle: #55555a;
   --color-text-on-brand: #ffffff;
@@ -95,9 +99,11 @@
   --layout-measure: 65ch;
   --layout-side: 15rem;   /* project: side navigation */
   --layout-work: 76rem;   /* project: 1216, header, text and panel together */
-  --layout-head: 4.5rem;  /* project: 72, company and tabs */
+  --layout-head: 3.5rem;  /* project: 56, the tabs that stay on screen */
   --layout-label: 11rem;  /* project: section titles beside their text */
-  --layout-aside: 20rem;  /* project: check panel beside a form */
+  --layout-aside: 15rem;  /* project: notes in the margin of a proposal */
+  --layout-fields: 42rem; /* project: form fields */
+  --layout-bar: 52rem;    /* project: floating bar */
 
   /* Motion: same names as references/motion.md */
   --duration-instant: 100ms;
@@ -121,5 +127,7 @@
     --size-control: 2.5rem; /* 40 */
   }
 }
+/* Large monitors: the same columns, wider, so the page fills the screen */
+@media (min-width: 110.5rem) { :root { --layout-work: 104rem; --layout-label: 18rem; --layout-aside: 20rem; --layout-fields: 52rem; } }
 /* Touch screens keep the 48 target at any width */
 @media (pointer: coarse) { :root { --size-control: 3rem; } }

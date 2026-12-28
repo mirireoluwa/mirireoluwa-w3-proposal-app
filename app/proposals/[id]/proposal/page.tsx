@@ -7,13 +7,14 @@ import { checkIntake, toIntake } from "@/lib/intake";
 import { loadMaterials } from "@/lib/load";
 import { quoteIsReal, reviewProposal, SECTIONS, type Fact, type Inputs, type Sections } from "@/lib/proposal";
 import { requireMember } from "@/lib/session";
-import type { Status } from "@/lib/status";
+import { STATUS, type Status } from "@/lib/status";
 import { createClient } from "@/lib/supabase";
 import { ProposalEditor, type VersionRow } from "./editor";
 
 export const metadata: Metadata = { title: "Proposal" };
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const longDate = (iso: string) => iso && new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 const STALE_CALL = 5 * 60 * 1000;
 
 function describe(kind: string, changed: string | null) {
@@ -52,22 +53,24 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   // Only the person who asked for the text (or an admin) can read what it cost. For others this is empty.
   const spend = version?.ai_calls as unknown as { model: string; cost_usd: number | null; duration_ms: number | null } | null | undefined;
   const facts = (version?.facts ?? []) as Fact[];
+  const review = version && reviewProposal({ sections: version.sections as Sections, facts, intake, materials, basedOn: version.inputs as Inputs });
+  const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`, longDate(intake.date_of_call)];
   return (
     <>
-      <ProposalHead title={intake.company_name || "Company not entered"} id={id} current="proposal"><StatusLabel status={status} /></ProposalHead>
+      <ProposalHead title={intake.company_name || "Company not entered"} about={people.filter(Boolean).join(", ")} id={id} current="proposal"
+        tone={status === "draft" && review?.mustFix.length === 0 ? "mint" : STATUS[status].tone}><StatusLabel status={status} /></ProposalHead>
       <ProposalEditor
         id={id}
         canEdit={row.owner_id === member.id && ["draft", "changes_requested"].includes(status)}
         ready={checkIntake(intake).blockers.length === 0}
         // eslint-disable-next-line react-hooks/purity -- read once per request on the server
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
-        heading={{ client: intake.client_name, salesperson: intake.salesperson_name, date: intake.date_of_call }}
-        version={version ? {
+        version={version && review ? {
           number: version.number,
           cost: spend?.cost_usd != null ? `${spend.model}, ${Math.round((spend.duration_ms ?? 0) / 1000)} seconds, $${spend.cost_usd.toFixed(4)}` : null,
           sections: version.sections as Sections, questions: version.questions as string[],
           facts: facts.map((f) => ({ ...f, real: quoteIsReal(f, materials) })),
-          review: reviewProposal({ sections: version.sections as Sections, facts, intake, materials, basedOn: version.inputs as Inputs }),
+          review,
         } : null}
         history={(versions.data ?? []).map((v): VersionRow => ({ number: v.number, what: describe(v.kind, v.changed), when: when.format(new Date(v.created_at)) }))}
       />

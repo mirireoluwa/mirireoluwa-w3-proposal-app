@@ -15,3 +15,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- design-rules:start -->
+## Frontend design rules
+
+Applies to every task that creates or changes UI, without being asked.
+
+1. Read `DESIGN.md` first. If the `ui-design-principles` skill is available, use it.
+2. Use only the design tokens for spacing, radius, type, colour and component size.
+3. Afterwards run `node scripts/design/check-tokens.mjs <source folder>` and `node scripts/design/inspect.mjs <page url>`.
+4. Open the screenshots in `.design-review/`, check alignment, whitespace, hierarchy and mobile, fix what is wrong and run again.
+<!-- design-rules:end -->

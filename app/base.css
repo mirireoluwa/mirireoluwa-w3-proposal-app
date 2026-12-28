@@ -1,0 +1,28 @@
+/* New projects without Tailwind only. Import after tokens.css.
+   Do not add to an existing site: the reset would change every page. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+ul, ol, fieldset { padding: 0; }
+img, video, svg { display: block; max-width: 100%; }
+img, video { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+body {
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: var(--font-weight-regular) var(--font-size-body) / var(--line-height-body) var(--font-family-body);
+}
+:focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: var(--space-025); }
+.container {
+  width: 100%;
+  max-width: var(--layout-wide);
+  margin-inline: auto;
+  padding-inline: var(--layout-margin);
+}
+.container--narrow { max-width: var(--layout-narrow); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--layout-columns), minmax(0, 1fr));
+  gap: var(--layout-gutter);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

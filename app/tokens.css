@@ -1,0 +1,120 @@
+/* Design tokens. The only place raw values are allowed.
+   Space, radius, type and grid values follow the Atlassian Design System.
+   Lines marked "project" are this system's own additions. */
+:root {
+  /* Space: 8px base. 0 to 8 compact UI, 12 to 24 components, 32 to 80 layout */
+  --space-0: 0rem;
+  --space-025: 0.125rem; /* 2 */
+  --space-050: 0.25rem;  /* 4 */
+  --space-075: 0.375rem; /* 6 */
+  --space-100: 0.5rem;   /* 8 */
+  --space-150: 0.75rem;  /* 12 */
+  --space-200: 1rem;     /* 16 */
+  --space-250: 1.25rem;  /* 20 */
+  --space-300: 1.5rem;   /* 24 */
+  --space-400: 2rem;     /* 32 */
+  --space-500: 2.5rem;   /* 40 */
+  --space-600: 3rem;     /* 48 */
+  --space-800: 4rem;     /* 64 */
+  --space-1000: 5rem;    /* 80 */
+
+  /* Radius */
+  --radius-xsmall: 2px;   /* badges, checkboxes */
+  --radius-small: 4px;    /* tags, tooltips */
+  --radius-medium: 6px;   /* buttons, inputs */
+  --radius-large: 8px;    /* cards, menus */
+  --radius-xlarge: 12px;  /* modals, large panels, tables */
+  --radius-xxlarge: 16px; /* media */
+  --radius-full: 9999px;  /* avatars */
+
+  /* Type size and line height */
+  --font-size-fine: 0.75rem;      --line-height-fine: 1rem;
+  --font-size-compact: 0.875rem;  --line-height-compact: 1.25rem;
+  --font-size-body: 1rem;         --line-height-body: 1.5rem;
+  --font-size-h4: 1rem;           --line-height-h4: 1.25rem;
+  --font-size-h3: 1.25rem;        --line-height-h3: 1.5rem;
+  --font-size-h2: 1.5rem;         --line-height-h2: 1.75rem;
+  --font-size-h1: 1.75rem;        --line-height-h1: 2rem;
+  --font-size-h1-large: 2rem;     --line-height-h1-large: 2.25rem;
+  --font-size-display: 2.5rem;    --line-height-display: 3rem;   /* project: marketing hero only */
+  --font-size-display-large: 3.5rem; --line-height-display-large: 4rem; /* project: marketing hero, 1024 up */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-family-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-family-mono: var(--font-dm-mono), ui-monospace, monospace; /* project: counts and codes */
+  --font-family-heading: var(--font-family-body);
+
+  /* Colour roles: set the values per brand, keep the names */
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f4f4f2;
+  --color-surface-dark: #000000;      /* project: side navigation */
+  --color-text-on-dark: #ffffff;
+  --color-text-on-dark-subtle: #b8b8b8;
+  --color-line-on-dark: #3a3a3a;
+  --color-text: #0a0a0a;
+  --color-text-subtle: #55555a;
+  --color-text-on-brand: #ffffff;
+  --color-border: #d9d9d6;
+  --color-border-control: #7a7a7a;
+  --color-brand: #0a0a0a;
+  --color-brand-hover: #3a3a3a;
+  /* Koya deck colours: state and selection only, always beside words */
+  --color-mint: #66ffa8;
+  --color-green: #14ae5c;
+  --color-yellow: #ffc355;
+  --color-lavender: #cf9fff;
+  --color-orange: #ff7f1d;
+  --color-coral: #ff375f;
+  --color-focus: #1d5fd0;
+  --color-danger: #c8102e;
+  --color-success: #0b7f40;
+  --color-warning: #8a5300;
+
+  /* Lines and elevation */
+  --border-width: 1px;
+  --border-width-strong: 2px; /* selected and focus */
+  --shadow-raised: 0 1px 2px rgb(28 31 35 / 0.16);
+  --shadow-overlay: 0 8px 24px rgb(28 31 35 / 0.18);
+
+  /* Component dimensions (project) */
+  --size-control: 3rem;         /* 48: touch layouts */
+  --size-control-compact: 2rem; /* 32: dense desktop tools only */
+  --size-icon-small: 1rem;
+  --size-icon: 1.5rem;
+
+  /* Layout roles: use these in pages. They step at breakpoints by themselves */
+  --layout-columns: 2;
+  --layout-gutter: var(--space-150);
+  --layout-margin: var(--space-200);
+  --layout-section: var(--space-600);
+  --layout-card: var(--space-200);
+  --layout-wide: 81rem;   /* 1296: apps, dashboards, marketing */
+  --layout-narrow: 54rem; /* 864: articles, long forms */
+  --layout-measure: 65ch;
+  --layout-side: 15rem;   /* project: side navigation */
+  --layout-aside: 20rem;  /* project: check panel beside a form */
+
+  /* Motion: same names as references/motion.md */
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+/* Breakpoints: 480, 768, 1024, 1440, 1768 */
+@media (min-width: 30rem) { :root { --layout-columns: 6; } }
+@media (min-width: 48rem) { :root { --layout-section: var(--space-800); --layout-card: var(--space-300); } }
+@media (min-width: 64rem) {
+  :root {
+    --layout-columns: 12;
+    --layout-gutter: var(--space-200);
+    --layout-margin: var(--space-400);
+    --layout-section: var(--space-1000);
+    --size-control: 2.5rem; /* 40 */
+  }
+}
+/* Touch screens keep the 48 target at any width */
+@media (pointer: coarse) { :root { --size-control: 3rem; } }

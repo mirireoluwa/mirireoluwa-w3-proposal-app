@@ -1,0 +1,153 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const signIn = async (page: Page, who: string, password = `local-only-${who}`) => {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(`${who}@test.local`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+const saved = (page: Page) => expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+const unique = () => `Client ${Date.now()}${Math.floor(Math.random() * 1e6)}`;
+
+async function newProposal(page: Page) {
+  await page.goto("/proposals/new");
+  const company = unique();
+  await page.getByLabel("Company name").fill(company);
+  await page.getByLabel("Company name").blur();
+  await saved(page);
+  await expect(page).toHaveURL(/\/proposals\/new\/[0-9a-f-]{36}$/);
+  return company;
+}
+
+test("sign-in explains each failure", async ({ page }) => {
+  await signIn(page, "sales", "wrong");
+  await expect(page.getByText("don't match")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("sales@test.local");
+  await signIn(page, "norole");
+  await expect(page.getByText("no role yet")).toBeVisible();
+});
+
+test("signed-out visitors are sent to sign in", async ({ page }) => {
+  for (const path of ["/", "/proposals", "/proposals/new"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/sign-in$/);
+  }
+});
+
+test("typing saves by itself and survives a reload, once", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  const company = await newProposal(page);
+  await page.getByLabel("Estimated pricing").fill("₦4,500,000 🚀 é");
+  await saved(page);
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByLabel("Estimated pricing")).toHaveValue("₦4,500,000 🚀 é");
+  await page.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page.getByText(company)).toHaveCount(1);
+});
+
+test("a second new proposal starts empty", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await newProposal(page);
+  await page.getByRole("link", { name: "New proposal" }).click();
+  await expect(page.getByLabel("Company name")).toHaveValue("");
+});
+
+test("Back shows the latest saved text", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  const company = await newProposal(page);
+  await page.getByRole("link", { name: "Proposals", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Proposals" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByLabel("Company name")).toHaveValue(company);
+});
+
+test("two tabs cannot overwrite each other", async ({ page, context }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await newProposal(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByLabel("Client name").fill("From tab two");
+  await other.getByLabel("Client name").blur();
+  await other.waitForTimeout(1500);
+  await page.getByLabel("Client name").fill("From tab one");
+  await page.getByLabel("Client name").blur();
+  await expect(page.getByText("Someone changed this proposal")).toBeVisible();
+  await expect(page.getByLabel("Client name")).toHaveValue("From tab one");
+  await page.getByRole("button", { name: "load the latest version" }).click();
+  await expect(page.getByLabel("Client name")).toHaveValue("From tab two");
+});
+
+test("a lost connection keeps the text and can be retried", async ({ page, context }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await newProposal(page);
+  await context.setOffline(true);
+  await page.getByLabel("Client name").fill("Ada");
+  await page.getByLabel("Client name").blur();
+  await expect(page.getByText("Not saved.")).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await saved(page);
+  await page.reload();
+  await expect(page.getByLabel("Client name")).toHaveValue("Ada");
+});
+
+test("being signed out mid-form loses nothing", async ({ page, context }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await newProposal(page);
+  await context.clearCookies();
+  await page.getByLabel("Client name").fill("Kept");
+  await page.getByLabel("Client name").blur();
+  await expect(page.getByText("You've been signed out")).toBeVisible();
+  const other = await context.newPage();
+  await signIn(other, "sales");
+  await expect(other).toHaveURL(/\/proposals$/);
+  await page.getByRole("button", { name: "save your edits" }).click();
+  await saved(page);
+});
+
+test("warns about a second proposal for the same client and call", async ({ page }) => {
+  await signIn(page, "sales2");
+  await expect(page).toHaveURL(/\/proposals$/);
+  const email = `${Date.now()}@twin.example`;
+  for (const round of [1, 2]) {
+    await newProposal(page);
+    await page.getByLabel("Client email").fill(email);
+    await page.getByLabel("Date of call").fill("2026-12-22");
+    await page.getByLabel("Date of call").blur();
+    await page.waitForTimeout(1500);
+    await expect(page.getByText("You already have a proposal")).toHaveCount(round - 1);
+  }
+});
+
+test("script typed into a field stays text", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await page.goto("/proposals/new");
+  await page.getByLabel("Company name").fill("<img src=x onerror=document.title='hacked'>");
+  await page.getByLabel("Company name").blur();
+  await saved(page);
+  await page.goto("/proposals");
+  await expect(page.getByText("<img src=x").first()).toBeVisible();
+  await expect(page).not.toHaveTitle("hacked");
+});
+
+test("another salesperson's proposal looks like it doesn't exist", async ({ page, browser }) => {
+  await signIn(page, "sales");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await newProposal(page);
+  const stranger = await (await browser.newContext()).newPage();
+  await signIn(stranger, "sales2");
+  await expect(stranger).toHaveURL(/\/proposals$/);
+  await page.getByRole("link", { name: "Proposals", exact: true }).click();
+  await page.locator(".rows a").first().click();
+  await expect(page).toHaveURL(/\/proposals\/[0-9a-f-]{36}$/);
+  await stranger.goto(page.url());
+  await expect(stranger.getByText("We can't find that page")).toBeVisible();
+});

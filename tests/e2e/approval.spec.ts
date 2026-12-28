@@ -121,3 +121,64 @@ test("a salesperson sees a clear message when a colleague decided first", async 
   await button(page, "Take it back").click();
   await expect(alert(page)).toContainText("A colleague has just decided");
 });
+
+test("the client opens the approved text and its PDF without signing in, until the approval is cancelled", async ({ page, browser }) => {
+  await draft(page, "Link & Co");
+  await submit(page);
+  await expect(button(page, "Make client link")).toHaveCount(0);
+  const boss = await approver(browser, page.url());
+  await button(boss, "Approve").click();
+  await expect(panel(boss, "Approved")).toBeVisible();
+  await page.reload();
+  await button(page, "Make client link").click();
+  const link = await page.getByRole("link", { name: "Open client page" }).getAttribute("href");
+  await boss.reload();
+  await expect(boss.getByRole("region", { name: "Client link" })).toHaveCount(0);      // only the sender holds it
+
+  const client = await (await browser.newContext()).newPage();
+  await client.goto(link!);
+  await expect(client.getByRole("heading", { level: 1 })).toHaveText("Proposal for Link & Co");
+  await expect(client.getByText("₦4,500,000")).toBeVisible();
+  await expect(client.getByText("@brightpath.example")).toHaveCount(0);
+  const waiting = client.waitForEvent("download");
+  await client.getByRole("link", { name: "Download PDF" }).click();
+  const file = await waiting;
+  expect(file.suggestedFilename()).toBe("Koya proposal - Link & Co.pdf");
+  const reply = await client.request.get(`${link}/pdf`);
+  expect(reply.headers()).toMatchObject({ "content-type": "application/pdf", "cache-control": "private, no-store", "referrer-policy": "no-referrer" });
+  expect((await reply.body()).subarray(0, 5).toString()).toBe("%PDF-");
+
+  await button(page, "Change it").click();
+  await expect(page.getByText("The client link stops working.")).toBeVisible();
+  await button(page, "Reopen it").click();
+  await expect(button(page, "Submit for review")).toBeVisible();
+  await client.reload();
+  await expect(client.getByRole("heading", { name: "This link isn't open any more" })).toBeVisible();
+  expect((await client.request.get(`${link}/pdf`)).status()).toBe(404);
+});
+
+test("a closed link stops working, and a new one can be made", async ({ page, browser }) => {
+  await draft(page, "Closed Co");
+  await submit(page);
+  const boss = await approver(browser, page.url());
+  await button(boss, "Approve").click();
+  await expect(panel(boss, "Approved")).toBeVisible();
+  await page.reload();
+  await button(page, "Make client link").click();
+  const open = page.getByRole("link", { name: "Open client page" });
+  const first = await open.getAttribute("href");
+  await button(page, "Close link").click();
+  await button(page, "Make client link").click();
+  expect(await open.getAttribute("href")).not.toBe(first);
+  await page.goto(first!);
+  await expect(page.getByRole("heading", { name: "This link isn't open any more" })).toBeVisible();
+});
+
+test("a character the PDF can't show is caught before review", async ({ page }) => {
+  await draft(page, "Emoji Co");
+  await button(page, "Edit Introduction").click();
+  await page.getByRole("textbox", { name: "Introduction" }).fill("Hello 🚀");
+  await button(page, "Save").click();
+  await button(page, "Submit for review").click();
+  await expect(alert(page)).toContainText("The PDF can't show “🚀”. Take it out first.");
+});

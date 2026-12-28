@@ -27,6 +27,20 @@ export const isSection = (key: unknown): key is SectionKey => SECTIONS.some((s) 
 export const NEXT_STEPS =
   "If you are happy with this proposal, we will send over an agreement to formalize the engagement and start the project. You can reach us with any questions.\n\nLooking forward to working together.";
 
+/** Splits plain text into paragraphs and lists. The app, the client page and the PDF all use this one reading. */
+export function textBlocks(text: string): { list: boolean; lines: string[] }[] {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const line of text.split("\n")) {
+    const list = /^\s*[-•*]\s+/.test(line);
+    const last = blocks.at(-1);
+    const words = line.replace(/^\s*[-•*]\s+/, "");
+    if (!line.trim()) blocks.push({ list: false, lines: [] });
+    else if (last && last.list === list && last.lines.length > 0) last.lines.push(words);
+    else blocks.push({ list, lines: [words] });
+  }
+  return blocks.filter((b) => b.lines.length > 0);
+}
+
 const GAP_TEXT: Partial<Record<FieldKey, { section: SectionKey; text: string }>> = {
   recommended_services: { section: "deliverables", text: "[To confirm: deliverables]" },
   proposed_timeline: { section: "timeline", text: "[To confirm: timeline]" },

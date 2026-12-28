@@ -27,6 +27,7 @@ export const PROBLEMS: Record<string, string> = {
   own_proposal: "You wrote this proposal, so a colleague has to approve it.",
   not_in_review: "This proposal isn't waiting for review any more. Reload to see where it stands.",
   not_approved: "This proposal isn't approved any more. Reload to see where it stands.",
+  bad_pdf: "The PDF couldn't be made, so there is no link yet. Try again.",
   needs_comment: "Say what should change, either overall or beside a section.",
   duplicate: "That material is already here.",
   too_many: "A proposal can have up to 5 pieces of material. Remove one first.",

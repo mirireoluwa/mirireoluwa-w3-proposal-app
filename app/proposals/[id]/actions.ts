@@ -3,12 +3,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { problem } from "@/lib/api";
 import { loadProposal } from "@/lib/load";
-import { cleanText, isSection, MAX_SECTION } from "@/lib/proposal";
+import { pdfProblem, renderPdf } from "@/lib/pdf/render";
+import { cleanText, isSection, MAX_SECTION, type Sections } from "@/lib/proposal";
+import type { ClientProposal } from "@/lib/share";
 import { createClient } from "@/lib/supabase";
 
 type Result = { ok: true } | { ok: false; message: string };
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadProposal>>>;
-type Extra = { messages?: Record<string, string>; check?: (proposal: Loaded) => string | Record<string, unknown> };
+type Extra = { messages?: Record<string, string>; check?: (proposal: Loaded) => string | Record<string, unknown> | Promise<string | Record<string, unknown>> };
 const Id = z.uuid();
 
 /** `messages` replaces the usual wording for some answers. `check` runs first and can refuse, or add what it checked. */
@@ -22,7 +24,7 @@ async function run(name: string, args: Record<string, unknown>, { messages = {},
     if (check) {
       const proposal = await loadProposal(supabase, String(args.p_proposal_id));
       if (!proposal) return { ok: false, message: problem("not_found") };
-      const answer = check(proposal);
+      const answer = await check(proposal);
       if (typeof answer === "string") return { ok: false, message: answer };
       checked = answer;
     }
@@ -49,6 +51,9 @@ export async function removeMaterial(id: string, material: string): Promise<Resu
   return run("remove_material", { p_proposal_id: id, p_material_id: material });
 }
 
+const clientView = (row: Loaded["row"], sections: unknown): ClientProposal =>
+  ({ client_name: row.client_name, company_name: row.company_name, salesperson_name: row.salesperson_name, date_of_call: row.date_of_call, sections: sections as Sections });
+
 const fixFirst = (count: number) => `${count} ${count === 1 ? "thing needs" : "things need"} fixing first. Reload to see ${count === 1 ? "it" : "them"}.`;
 
 /** Checks the text against the notes once more, then names exactly what was checked, so nothing can change in between. */
@@ -57,7 +62,7 @@ export async function submitForReview(id: string): Promise<Result> {
     messages: { stale: "The proposal changed while it was being checked. Reload, then submit it again." },
     check: ({ row, version, review, materials }) => !version || !review ? problem("no_draft")
       : review.mustFix.length > 0 ? fixFirst(review.mustFix.length)
-      : { p_version: version.number, p_lock_version: row.lock_version, p_materials: materials.map((m) => m.id) },
+      : pdfProblem(clientView(row, version.sections)) ?? { p_version: version.number, p_lock_version: row.lock_version, p_materials: materials.map((m) => m.id) },
   });
 }
 export async function takeBack(id: string, from: "in_review" | "approved"): Promise<Result> {
@@ -76,4 +81,26 @@ export async function askForChanges(id: string, fingerprint: string, request: z.
   if (!parsed.success) return { ok: false, message: "A comment can have up to 2,000 characters, and a note on a section up to 1,000." };
   const notes = Object.fromEntries(Object.entries(parsed.data.notes).filter(([key]) => isSection(key)).map(([key, text]) => [key, cleanText(text)]));
   return run("decide_review", { p_proposal_id: id, p_fingerprint: fingerprint, p_decision: "changes_requested", p_comment: cleanText(parsed.data.comment), p_notes: notes }, { messages: DECISION });
+}
+
+/** The PDF is made once here, so a client never gets a link to a proposal whose PDF doesn't work. */
+export async function makeClientLink(id: string): Promise<Result> {
+  return run("create_share", { p_proposal_id: id }, {
+    check: async ({ row, version }) => {
+      if (!version || !row.approved_fingerprint) return problem("not_approved");
+      const view = clientView(row, version.sections);
+      const wrong = pdfProblem(view);
+      if (wrong) return wrong;
+      try {
+        await renderPdf(view);
+      } catch (error) {
+        console.error("The PDF check failed", error);
+        return problem("bad_pdf");
+      }
+      return {};
+    },
+  });
+}
+export async function closeClientLink(id: string): Promise<Result> {
+  return run("close_share", { p_proposal_id: id });
 }

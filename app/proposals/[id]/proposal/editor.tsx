@@ -9,7 +9,7 @@ import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import type { Status } from "@/lib/status";
-import { approve, askForChanges, restoreVersion, saveSection, submitForReview, takeBack } from "../actions";
+import { approve, askForChanges, closeClientLink, makeClientLink, restoreVersion, saveSection, submitForReview, takeBack } from "../actions";
 import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 
 export type VersionRow = { number: number; what: string; when: string };
@@ -19,6 +19,8 @@ type Props = {
   /** Set when this person may decide: the fingerprint of the exact text on this screen. */
   decide: string | null;
   steps: ReviewStep[]; asked: Asked | null;
+  /** The client's private link, once it is made. Only the person who sends it has it. */
+  link: { url: string; until: string } | null;
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
@@ -31,7 +33,7 @@ const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked }: Props) {
+export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -214,6 +216,17 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
 
       <aside className="aside" aria-label="About this draft">
         <ReviewPanel status={status} steps={steps} asked={asked} deciding={Boolean(decide)} />
+        {link && (
+          <section className="panel" data-tone="mint" aria-labelledby="link-title">
+            <h2 id="link-title">Client link</h2>
+            <p className="note">Shows only the approved text. Works until {link.until}.</p>
+            <div className="actions">
+              <CopyButton label="Copy link" text={link.url} />
+              <a className="button ghost small" href={`${link.url}/pdf`}><Icon name="download" />PDF</a>
+              <button className="button ghost small" disabled={busy} onClick={() => change(() => closeClientLink(id))}>Close link</button>
+            </div>
+          </section>
+        )}
         <section className="panel" data-tone={mustFix.length === 0 ? "mint" : "coral"} aria-labelledby="checked-title">
           <h2 id="checked-title">{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} to fix`}</h2>
           <ul className="checks">
@@ -329,13 +342,19 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
         </ActionBar>
       ) : status === "approved" ? (
         <ActionBar done title={confirming ? "Cancel the approval?" : "Approved"}
-          message={confirming ? "A colleague will need to approve it again after your change." : "This exact text is cleared for the client."}>
+          message={confirming ? `A colleague will need to approve it again.${link ? " The client link stops working." : ""}` : "This exact text is cleared for the client."}>
           {mine && (confirming ? (
             <>
               <button className="button quiet" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
               <button className="button" disabled={busy} onClick={() => change(() => takeBack(id, "approved"))}>{saving && <Spinner />}Reopen it</button>
             </>
-          ) : <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>)}
+          ) : (
+            <>
+              <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>
+              {link ? <a className="button" href={link.url} target="_blank" rel="noreferrer">Open client page</a>
+                : <button className="button" disabled={busy} onClick={() => change(() => makeClientLink(id))}>{saving && <Spinner />}Make client link</button>}
+            </>
+          ))}
         </ActionBar>
       ) : null)}
     </div>

@@ -409,6 +409,22 @@ mark.wrong { background: var(--color-wrong); }
 .drafting p { font-family: var(--font-family-heading); font-size: var(--font-size-h3); line-height: var(--line-height-h3); }
 @media (min-width: 80rem) { .drafting > div { grid-template-columns: min(var(--layout-label), 18vw) minmax(0, 1fr); column-gap: var(--space-400); } }
 
+/* The client's page: a black cover, then the proposal. */
+.client-cover { display: grid; gap: var(--space-300); padding: var(--space-300) max(var(--layout-margin), calc(50% - var(--layout-narrow) / 2)) var(--space-500); background: var(--color-surface-dark); color: var(--color-text-on-dark); }
+.client-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-150); }
+.client-top .button { background: var(--color-mint); border-color: transparent; color: var(--color-text); }
+.client-top .button:hover { background: var(--color-surface); }
+.client-brand { display: flex; align-items: center; gap: var(--space-150); font-weight: var(--font-weight-medium); }
+.client-cover h1 { margin-top: var(--space-300); }
+.client-cover dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-200); }
+.client-cover dt { color: var(--color-text-on-dark-subtle); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
+.client-cover dd { overflow-wrap: anywhere; }
+.client-body { padding: var(--space-200) max(var(--layout-margin), calc(50% - var(--layout-narrow) / 2)) var(--space-1000); }
+.client-body section { display: grid; gap: var(--space-150); padding-block: var(--space-300); }
+.client-body section + section { border-top: var(--border-width) solid var(--color-border); }
+@media (min-width: 48rem) { .client-body section { grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr); gap: var(--space-400); } }
+.client-closed { display: grid; justify-items: start; align-content: center; gap: var(--space-200); min-height: 100dvh; max-width: var(--layout-narrow); margin-inline: auto; padding: var(--space-300) var(--layout-margin); }
+
 /* Arriving */
 .content { animation: rise var(--duration-base) var(--ease-out) backwards; }
 .reveal { animation: rise var(--duration-slow) var(--ease-out) backwards; }

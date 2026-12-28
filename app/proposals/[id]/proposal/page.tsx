@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
+import { appUrl } from "@/lib/env";
 import { checkIntake } from "@/lib/intake";
 import { loadProposal } from "@/lib/load";
 import { quoteIsReal, SECTIONS, type Fact, type Sections } from "@/lib/proposal";
@@ -15,6 +16,7 @@ import type { ReviewStep } from "./review-panel";
 export const metadata: Metadata = { title: "Proposal" };
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long" });
 const STALE_CALL = 5 * 60 * 1000;
 
 /** "claude-sonnet-5-6" reads better as "Sonnet 5.6". */
@@ -34,18 +36,20 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [proposal, versions, calls, reviews] = await Promise.all([
+  const [proposal, versions, calls, reviews, shares] = await Promise.all([
     loadProposal(supabase, id),
     supabase.from("proposal_versions").select("number, kind, changed, created_at").eq("proposal_id", id).order("number", { ascending: false }).limit(50),
     supabase.from("ai_calls").select("section, started_at").eq("proposal_id", id).eq("status", "running").limit(1),
     supabase.from("reviews").select("id, version_number, action, comment, notes, actor_id, actor_email, created_at").eq("proposal_id", id).order("id", { ascending: false }).limit(50),
+    supabase.from("shares").select("token, fingerprint, expires_at").eq("proposal_id", id).is("closed_at", null).gt("expires_at", new Date().toISOString()).maybeSingle(),
   ]);
-  const failed = versions.error ?? calls.error ?? reviews.error;
+  const failed = versions.error ?? calls.error ?? reviews.error ?? shares.error;
   if (failed) throw new Error(`Opening proposal text failed: ${failed.code} ${failed.message}`);
   if (!proposal) notFound();
   const { row, intake, materials, version, review } = proposal;
 
   const status = row.status as Status;
+  const link = shares.data && shares.data.fingerprint === row.approved_fingerprint ? shares.data : null;
   const mine = row.owner_id === member.id;
   const call = calls.data?.[0];
   // Only the person who asked for the text (or an admin) can read what it cost. For others this is empty.
@@ -75,6 +79,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         mine={mine}
         canEdit={mine && ["draft", "changes_requested"].includes(status)}
         decide={!mine && member.role !== "salesperson" && ["in_review", "approved"].includes(status) ? row.review_fingerprint : null}
+        link={link ? { url: `${appUrl()}/p/${link.token}`, until: day.format(new Date(link.expires_at)) } : null}
         ready={checkIntake(intake).blockers.length === 0}
         // eslint-disable-next-line react-hooks/purity -- read once per request on the server
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}

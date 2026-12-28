@@ -1,19 +1,11 @@
-import { TO_CONFIRM } from "@/lib/proposal";
+import { textBlocks, TO_CONFIRM } from "@/lib/proposal";
 
 /** Shows plain text as paragraphs and lists. React escapes everything, so text can never become page code. */
 export function ProposalText({ text, wrong = [] }: { text: string; wrong?: string[] }) {
-  const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const line of text.split("\n")) {
-    const list = /^\s*[-•*]\s+/.test(line);
-    const last = blocks.at(-1);
-    if (!line.trim()) blocks.push({ list: false, lines: [] });
-    else if (last && last.list === list && last.lines.length > 0) last.lines.push(line);
-    else blocks.push({ list, lines: [line] });
-  }
   return (
     <div className="prose">
-      {blocks.filter((b) => b.lines.length > 0).map((block, i) => block.list
-        ? <ul key={i}>{block.lines.map((line, j) => <li key={j}><Marked text={line.replace(/^\s*[-•*]\s+/, "")} wrong={wrong} /></li>)}</ul>
+      {textBlocks(text).map((block, i) => block.list
+        ? <ul key={i}>{block.lines.map((line, j) => <li key={j}><Marked text={line} wrong={wrong} /></li>)}</ul>
         : <p key={i}><Marked text={block.lines.join("\n")} wrong={wrong} /></p>)}
     </div>
   );

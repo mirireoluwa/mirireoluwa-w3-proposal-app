@@ -44,7 +44,7 @@ There are four layers. Material is sent as data, separate from the instructions.
 30 requests a day per person and 80 for the team, set in the database. Each call's tokens and cost are stored. Checking and hand edits are free.
 
 **Which model?**
-Not decided yet. Sonnet 5.6 is the starting setting. It will be compared with Haiku 5.5 on the same notes, and the result goes here.
+Sonnet 5.6 for now. On the same notes and prompt, one draft each, Sonnet cost $0.0137, took 6 seconds and left one real gap (the price). Haiku 5.5 cost $0.0011, took 10 seconds and left three gaps, two of them unnecessary. Neither invented anything. Haiku saves about one cent per proposal, but the salesperson has more to fix. One draft each is a small sample, so more cases will be compared before this is final.
 
 ## Known limits
 - Word files aren't read yet. The app asks for a PDF or pasted text.

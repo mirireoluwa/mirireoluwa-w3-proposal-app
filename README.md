@@ -2,7 +2,7 @@
 
 A salesperson enters call notes, Claude drafts the proposal, a second person approves it, and only the approved version can reach the client.
 
-**Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history. Approval, PDF and delivery come next.
+**Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague. PDF and delivery come next.
 
 ## Run it
 1. `npm install`

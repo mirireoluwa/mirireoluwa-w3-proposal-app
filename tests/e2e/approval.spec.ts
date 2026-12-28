@@ -67,9 +67,9 @@ test("a colleague asks for changes, then approves the new version", async ({ pag
   await boss.reload();
   await expect(panel(boss, "Waiting for you")).toContainText("Changed since then: Timeline.");
   await button(boss, "Approve").click();
-  await expect(panel(boss, "Approved")).toContainText("Approved by you");
+  await expect(panel(boss, "Approved")).toContainText("By you");
   await page.reload();
-  await expect(panel(page, "Approved")).toContainText("Approved by approver@test.local");
+  await expect(panel(page, "Approved")).toContainText("By approver@test.local");
 });
 
 test("changing an approved proposal cancels the approval, after asking once", async ({ page, browser }) => {

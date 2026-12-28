@@ -19,11 +19,11 @@ export function ReviewPanel({ status, steps, asked, deciding }: { status: Status
   return (
     <section className="panel" data-tone={now.tone} aria-labelledby="review-title">
       <h2 id="review-title">{now.title}</h2>
-      <p className="note">{DID[latest.action]} by {latest.by}, {latest.when}</p>
+      <p className="note">{DID[latest.action] === now.title ? "By" : `${DID[latest.action]} by`} {latest.by}, {latest.when}</p>
       {asked && status !== "approved" && (
         <>
           {asked.comment && <blockquote>{asked.comment}</blockquote>}
-          {count > 0 && <p>{asked.by} left {count === 1 ? "a note" : `${count} notes`} beside the {count === 1 ? "section" : "sections"}.</p>}
+          {count > 0 && <p>{count === 1 ? "1 note beside its section." : `${count} notes beside their sections.`}</p>}
           {status === "in_review" && <p>{asked.changed.length > 0 ? `Changed since then: ${asked.changed.join(", ")}.` : "The text hasn't changed since then."}</p>}
         </>
       )}

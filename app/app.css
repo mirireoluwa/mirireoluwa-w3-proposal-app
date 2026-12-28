@@ -313,7 +313,7 @@ summary { min-height: var(--size-control); padding-block: var(--space-100); curs
 .margin:empty { display: none; }
 .margin li { padding-inline: var(--space-150); border-left: var(--space-050) solid var(--tone); }
 .margin li, .margin button { display: flex; align-items: start; gap: var(--space-100); }
-.margin .icon { margin-top: var(--space-025); }
+.margin .icon { height: 1lh; }
 .margin button { align-items: center; width: 100%; min-height: var(--size-control); padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .margin li { border-radius: 0 var(--radius-large) var(--radius-large) 0; }
 .margin li:has(button:hover) { background: var(--color-hover); }

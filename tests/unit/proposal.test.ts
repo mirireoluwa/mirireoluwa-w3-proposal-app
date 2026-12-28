@@ -67,7 +67,7 @@ describe("reviewing a proposal", () => {
     expect(result.lookAt[0].message).toContain("guarantee");
   });
   it("says which notes changed since the draft", () => {
-    const result = review({}, { basedOn: { ...intake, project_scope: "Old", material_ids: [] } });
+    const result = review({}, { basedOn: { ...intake, project_scope: "Old", client_email: "old@client.example", material_ids: [] } });
     expect(result.lookAt[0].message).toBe("Changed since this draft was written: Project scope, Supporting material.");
   });
   it("rejects a quote that isn't in the material", () => {

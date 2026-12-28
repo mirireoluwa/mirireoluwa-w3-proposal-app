@@ -313,9 +313,12 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
   .bar-actions { flex: 0 1 auto; }
 }
 
+.bar-list:has(.mail) { max-height: 70dvh; }
+.bar-text h2 { overflow-wrap: anywhere; }
 .mail { display: grid; gap: var(--space-150); }
-.mail dt { color: var(--color-text-on-dark-subtle); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
-.mail dd { white-space: pre-wrap; overflow-wrap: anywhere; max-width: var(--layout-measure); }
+.mail dt { margin-bottom: var(--space-050); color: var(--color-text-on-dark-subtle); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
+.mail iframe { display: block; width: 100%; height: calc(70dvh - 9rem); border: 0; border-radius: var(--radius-medium); background: var(--color-surface-sunken); }
+.mail dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .facts { display: grid; }
 .facts div { display: grid; gap: var(--space-050); padding-block: var(--space-200); border-top: var(--border-width) solid var(--color-border); }
 @media (min-width: 64rem) { .facts div { grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-400); } .facts div:first-child { border-top: 0; } }

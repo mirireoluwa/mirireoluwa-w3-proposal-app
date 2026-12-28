@@ -144,7 +144,8 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
   }
   for (const blocker of checkIntake(intake).blockers) mustFix.push({ section: null, kind: "gap", message: `In the notes: ${blocker.message}` });
 
-  const changed: string[] = FIELDS.filter((f) => (basedOn[f.key] ?? "") !== intake[f.key]).map((f) => f.label);
+  // The client's address isn't part of the text, so changing it doesn't make the draft out of date.
+  const changed: string[] = FIELDS.filter((f) => f.key !== "client_email" && (basedOn[f.key] ?? "") !== intake[f.key]).map((f) => f.label);
   const before = [...(basedOn.material_ids ?? [])].sort().join();
   if (before !== materials.map((m) => m.id).sort().join()) changed.push("Supporting material");
   if (changed.length > 0) lookAt.unshift({ section: null, kind: "look", message: `Changed since this draft was written: ${changed.join(", ")}.` });

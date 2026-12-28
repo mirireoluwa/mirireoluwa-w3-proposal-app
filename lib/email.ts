@@ -4,7 +4,17 @@ export type EmailFacts = { client_name: string; company_name: string; salesperso
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function clientEmail(facts: EmailFacts, link: string) {
+// The app's look in values that mail programs understand. They ignore the app's stylesheet, and most ignore web fonts,
+// so each font has a common one behind it. The colours are the ones in app/tokens.css.
+const BODY = "'Instrument Sans',Helvetica,Arial,sans-serif";
+const HEADING = "'Space Grotesk',Helvetica,Arial,sans-serif";
+const MONO = "'DM Mono',Menlo,Consolas,monospace";
+const LABEL = `font:12px/18px ${MONO};letter-spacing:.06em;text-transform:uppercase`;
+const WRAP = "overflow-wrap:anywhere;word-break:break-word";
+const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+
+/** `shown` is the address as people read it. The preview has no address to show yet. */
+export function clientEmail(facts: EmailFacts, link: string, shown = link) {
   const [client, company, sender] = [facts.client_name, facts.company_name, facts.salesperson_name].map(oneLine);
   const before = [
     `Hi ${client},`,
@@ -16,15 +26,37 @@ export function clientEmail(facts: EmailFacts, link: string) {
     "Looking forward to hearing your thoughts.",
   ];
   const signed = ["Best regards,", sender, "Koya Talent"].filter(Boolean);
+  const subject = `Proposal for ${company}`;
   const p = (inner: string) => `<p style="margin:0 0 16px">${inner}</p>`;
   return {
-    subject: `Proposal for ${company}`,
+    subject,
     fromName: sender ? `${sender}, Koya Talent` : "Koya Talent",
-    text: [...before, `You can view the proposal here: ${link}`, ...after, signed.join("\n")].join("\n\n"),
-    html: `<div style="font:16px/1.5 Arial,sans-serif;color:#1c1c1f;max-width:560px">${before.map((t) => p(escape(t))).join("")}`
-      + p(`<a href="${escape(link)}" style="display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">View the proposal</a>`)
-      + p(`Or open this address: <a href="${escape(link)}" style="color:#1c1c1f;word-break:break-all">${escape(link)}</a>`)
-      + after.map((t) => p(escape(t))).join("") + p(signed.map(escape).join("<br>")) + "</div>",
+    text: [...before, `You can view the proposal here: ${shown}`, ...after, signed.join("\n")].join("\n\n"),
+    // Tables, because Outlook lays out nothing else reliably. No pictures, which many mail programs hide at first.
+    html: `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(subject)}</title>
+<style>@media (max-width:480px){.pad{padding-left:24px!important;padding-right:24px!important}.title{font-size:28px!important;line-height:34px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f4f4f2">
+<table ${TABLE} width="100%" bgcolor="#f4f4f2" style="background:#f4f4f2"><tr><td align="center" style="padding:24px 12px">
+<table ${TABLE} width="100%" style="max-width:600px;border-collapse:separate;border:1px solid #d9d9d6;border-radius:12px;overflow:hidden;background:#ffffff;text-align:left">
+<tr><td class="pad" bgcolor="#000000" style="padding:20px 40px;background:#000000;border-radius:11px 11px 0 0">
+<table ${TABLE}><tr>
+<td width="36" height="36" align="center" bgcolor="#66ffa8" style="background:#66ffa8;border-radius:8px;font:bold 16px/36px ${HEADING};color:#0a0a0a">K</td>
+<td style="padding-left:12px;font:16px/24px ${HEADING};color:#ffffff">Koya Talent</td>
+</tr></table></td></tr>
+<tr><td class="pad" style="padding:40px 40px 0">
+<p style="margin:0 0 8px;${LABEL};color:#55555a;${WRAP}">${escape(["Proposal", sender && `from ${sender}`].filter(Boolean).join(" "))}</p>
+<h1 class="title" style="margin:0 0 24px;font:300 36px/42px ${HEADING};letter-spacing:-.02em;color:#0a0a0a;${WRAP}">${escape(company)}</h1>
+</td></tr>
+<tr><td class="pad" style="padding:0 40px 24px;font:16px/24px ${BODY};color:#3f3f45;${WRAP}">
+${before.map((t) => p(escape(t))).join("\n")}
+<table ${TABLE} style="margin:24px 0"><tr><td bgcolor="#0a0a0a" style="background:#0a0a0a;border-radius:8px"><a href="${escape(link)}" style="display:inline-block;padding:14px 24px;font:500 16px/20px ${BODY};color:#ffffff;text-decoration:none">View the proposal</a></td></tr></table>
+${after.map((t) => p(escape(t))).join("\n")}
+<p style="margin:24px 0 0">${signed.map((t) => `<span style="color:#0a0a0a">${escape(t)}</span>`).join("<br>")}</p>
+</td></tr>
+<tr><td class="pad" style="padding:0 40px 32px"><table ${TABLE} width="100%"><tr><td style="padding-top:20px;border-top:1px solid #d9d9d6;font:13px/20px ${BODY};color:#55555a;word-break:break-all">Button not working? Open this address:<br><a href="${escape(link)}" style="color:#55555a;text-decoration:none">${escape(shown)}</a></td></tr></table></td></tr>
+</table></td></tr></table>
+</body></html>`,
   };
 }
 

@@ -10,6 +10,11 @@ it("keeps names from adding headers or HTML", () => {
   expect(mail.html).toContain("&#60;b&#62;Obi");
   expect(mail.text).toContain("https://app.example/p/abc");
 });
+it("shows the preview's note without turning it into an address", () => {
+  const mail = clientEmail(facts, "#", "Made when you send it");
+  expect(mail.html).toContain("Made when you send it</a>");
+  expect(mail.html.match(/href="[^"]*"/g)).toEqual(['href="#"', 'href="#"']);
+});
 it("signs without a gap when no salesperson is named", () => {
   const mail = clientEmail({ ...facts, salesperson_name: " " }, "x");
   expect(mail.text.endsWith("Best regards,\nKoya Talent")).toBe(true);

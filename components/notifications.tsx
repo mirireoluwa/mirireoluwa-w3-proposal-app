@@ -78,7 +78,7 @@ export function Notifications() {
     { title: "Earlier", items: state.notices.filter((n) => n.read) },
   ].filter((g) => g.items.length > 0) : [];
   const row = (n: Notice, now: number) => (
-    <Link href={`/proposals/${n.proposal}/proposal`} onClick={(e) => { setFresh(null); e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); }}>
+    <Link href={`/proposals/${n.proposal}/proposal`} onClick={(e) => { setFresh(null); markRead(n.proposal); e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); }}>
       <span className="notice-icon" data-tone={SAYS[n.kind].tone}><Icon name={SAYS[n.kind].icon} /></span>
       <span className="notice-text"><strong>{n.company || "Company not entered"}</strong><span>{SAYS[n.kind].text}</span></span>
       <time dateTime={n.at}>{ago(n.at, now)}</time><LinkPending />

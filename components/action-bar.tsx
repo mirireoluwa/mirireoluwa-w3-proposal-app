@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Findings, type Item } from "./findings";
 import { Icon } from "./icon";
 import { Spinner, Tick } from "./motion";
@@ -14,12 +14,16 @@ export function ActionBar({ title, message, done = false, groups = [], steps, fo
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const bar = useRef<HTMLElement>(null);
+  const tall = Boolean(form);
+  // On a phone at the top of the page, a tall bar would start with its buttons below the screen.
+  useEffect(() => { if (tall) bar.current?.scrollIntoView({ block: "nearest" }); }, [tall]);
   const count = groups.reduce((sum, g) => sum + g.items.length, 0);
   // One item that the bar already names needs no list.
   const more = count > 1 || (count === 1 && groups.every((g) => g.items.every((i) => i.message !== message)));
   const shown = open && more;
   return (
-    <section className="bar" aria-labelledby={`${id}-title`}>
+    <section ref={bar} className="bar" aria-labelledby={`${id}-title`}>
       {shown && (
         <div className="bar-list" id={`${id}-list`}>
           {groups.map((g) => <Findings key={g.title ?? ""} {...g} onChoose={() => setOpen(false)} />)}

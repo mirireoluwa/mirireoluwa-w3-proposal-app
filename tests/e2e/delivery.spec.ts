@@ -60,12 +60,22 @@ const inbox = (company: string) => readFileSync("/tmp/w3-mail.jsonl", "utf8").tr
 /** Undoes the line folding that email uses. */
 const plain = (raw: string) => raw.replace(/=\r\n/g, "").replace(/=3D/g, "=");
 
+test("on a phone, the email preview opens with its buttons in view", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await approved(page, browser, `Phone ${Date.now()}`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("button", { name: "Send to client" }).click();
+  await expect(button(page, "Send email")).toBeInViewport({ ratio: 1 });
+});
+
 test("the client gets one email with a link that opens the approved text", async ({ page, browser }) => {
   const company = `Mailed ${Date.now()}`;
   const boss = await approved(page, browser, company);
   await button(page, "Send to client").click();
   await expect(bar(page, "Send to ada@client.example?")).toBeVisible();
   await expect(page.getByText(`Proposal for ${company}`)).toBeVisible();
+  await expect(page.frameLocator(".mail iframe").getByRole("heading", { name: company })).toBeVisible();
+  await expect(page.frameLocator(".mail iframe").getByText("A private link, made when you send it")).toBeVisible();
   await button(page, "Send email").dblclick();
   await expect(bar(page, "Sent")).toBeVisible();
   await expect(page.getByText(/^To ada@client\.example, /)).toBeVisible();

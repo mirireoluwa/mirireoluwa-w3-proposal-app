@@ -22,7 +22,7 @@ type Props = {
   /** The client's private link, once it is made. Only the person who sends it has it. */
   link: { url: string; until: string } | null;
   /** The email about to go out, for the salesperson to read first. */
-  mail: { to: string; subject: string; text: string; fingerprint: string } | null;
+  mail: { to: string; subject: string; html: string; fingerprint: string } | null;
   /** The last email that was sent, or tried. */
   delivery: { to: string; reason: string; when: string } | null;
 };
@@ -374,7 +374,8 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
         <ActionBar title={saving ? "Sending…" : `Send to ${mail.to}?`} message={saving ? "Keep this page open." : "This can't be undone."} form={(
           <dl className="mail">
             <div><dt>Subject</dt><dd>{mail.subject}</dd></div>
-            <div><dt>Message</dt><dd tabIndex={0}>{mail.text}</dd></div>
+            <div><dt>Message</dt><dd>{/* The real email. The empty sandbox keeps it from running or opening anything. */}
+              <iframe title="The email as the client sees it" sandbox="" srcDoc={mail.html} /></dd></div>
           </dl>
         )}>
           <button className="button quiet" disabled={busy} onClick={() => { setPreviewing(false); setProblem(""); }}>Cancel</button>

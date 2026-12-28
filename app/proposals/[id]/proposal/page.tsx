@@ -22,8 +22,8 @@ const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "n
 const STALE_CALL = 5 * 60 * 1000;
 
 function preview(row: Parameters<typeof clientEmail>[0]) {
-  const { subject, text } = clientEmail(row, "[private link]");
-  return { subject, text };
+  const { subject, html } = clientEmail(row, "#", "A private link, made when you send it");
+  return { subject, html };
 }
 
 /** "claude-sonnet-5-6" reads better as "Sonnet 5.6". */

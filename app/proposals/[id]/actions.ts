@@ -12,8 +12,8 @@ async function run(name: string, args: Record<string, unknown>): Promise<Result>
   try {
     if (!Id.safeParse(args.p_proposal_id).success) return { ok: false, message: problem("not_found") };
     const supabase = await createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return { ok: false, message: "You've been signed out. Sign in again in a new tab, then try again." };
+    const { data: auth } = await supabase.auth.getClaims();
+    if (!auth) return { ok: false, message: "You've been signed out. Sign in again in a new tab, then try again." };
     const { data, error } = await supabase.rpc(name, args);
     if (error) throw error;
     if (!data.ok) return { ok: false, message: problem(data.code) };

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 
 test.beforeAll(() => {
   execFileSync("psql", ["-q", "postgresql://postgres@127.0.0.1:54322/postgres", "-c",
-    "update public.ai_calls set started_at = started_at - interval '2 days' where status <> 'running' and started_at > now() - interval '1 day'"]);
+    "update public.ai_calls set started_at = started_at - interval '2 days' where started_at > now() - interval '1 day' and (status <> 'running' or started_at < now() - interval '1 minute')"]);
 });
 
 async function notes(page: Page, company: string, change: Record<string, string> = {}) {
@@ -43,7 +43,7 @@ test("a missing price is shown as a gap, not guessed", async ({ page }) => {
   await expect(section(page, "Pricing").locator("mark")).toHaveText("[To confirm: price]");
   await expect(section(page, "Pricing")).not.toContainText("2,000,000");
   await expect(page.getByText("What budget have you set aside for this work?")).toBeVisible();
-  await expect(page.getByText(/This version: claude-sonnet-5-6, \d+ seconds, \$0\.0120/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "How this version was written" })).toHaveText(/Sonnet 5\.6.*seconds.*\$0\.0120/);
 });
 
 test("invented figures are caught, and fixing them clears the list", async ({ page }) => {

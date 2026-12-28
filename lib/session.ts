@@ -6,13 +6,17 @@ import { createClient } from "./supabase";
 export type Role = "salesperson" | "approver" | "admin";
 export type Member = { id: string; email: string; role: Role };
 
-/** The signed-in person, checked with Supabase on every request (not just read from the cookie). */
+/**
+ * The signed-in person. The session's signature is checked on every request, so a changed cookie is refused.
+ * With Supabase's signing keys that needs no network trip. The trade-off: a removed account keeps working
+ * until its session runs out, at most an hour. The database reads the role from the same session.
+ */
 export const getMember = cache(async (): Promise<Member | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const role = data.user?.app_metadata?.proposal_role;
-  if (!data.user || !["salesperson", "approver", "admin"].includes(role)) return null;
-  return { id: data.user.id, email: data.user.email ?? "", role };
+  const { data } = await supabase.auth.getClaims();
+  const role = data?.claims.app_metadata?.proposal_role;
+  if (!data || !["salesperson", "approver", "admin"].includes(role)) return null;
+  return { id: data.claims.sub, email: data.claims.email ?? "", role };
 });
 
 export async function requireMember(): Promise<Member> {

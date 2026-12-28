@@ -17,12 +17,12 @@ const SAVE_DELAY = 1000;
 const STOPPED: SaveState[] = ["stale", "locked", "not_allowed"];
 
 const HINTS: Partial<Record<FieldKey, string>> = {
-  client_needs_summary: "What they do today, what goes wrong, and who it affects.",
-  goals_and_objectives: "The result they want, in their words.",
+  client_needs_summary: "What they do today, and what goes wrong.",
+  goals_and_objectives: "The result they want.",
   project_scope: "What is included, and what isn't.",
-  recommended_services: "One per line works well.",
-  proposed_timeline: "For example: 6 weeks in two phases.",
-  estimated_pricing: "Include the currency. A range is fine, like ₦2m to ₦3m.",
+  recommended_services: "One per line.",
+  proposed_timeline: "For example: 6 weeks.",
+  estimated_pricing: "For example: ₦4,500,000, or ₦2m to ₦3m.",
 };
 const INPUTS: Partial<Record<FieldKey, { type: string; autoComplete?: string }>> = {
   client_name: { type: "text", autoComplete: "off" }, client_email: { type: "email", autoComplete: "off" },
@@ -129,7 +129,6 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
             <section key={group.id} aria-labelledby={`group-${group.id}`} className="panel form-group">
               <header>
                 <h2 id={`group-${group.id}`}><Icon name={group.icon} />{group.title}</h2>
-                <p className="note">{group.about}</p>
               </header>
               <div className="fields">
               {FIELDS.filter((f) => f.group === group.id).map((f) => {
@@ -182,15 +181,14 @@ function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => 
   if (state === "stale") {
     return (
       <p className="notice" data-tone="coral" role="alert">
-        Someone changed this proposal in another tab or window, so your last edits weren&apos;t saved. Copy anything you
-        want to keep first.<button className="button ghost small" onClick={reload}>Load the latest version</button>
+        This proposal changed in another tab, so your last edits weren&apos;t saved. Copy anything you want to keep first.<button className="button ghost small" onClick={reload}>Load the latest version</button>
       </p>
     );
   }
   if (state === "signed_out") {
     return (
       <p className="notice" data-tone="coral" role="alert">
-        You&apos;ve been signed out, so your last edits aren&apos;t saved yet. Sign in again in a new tab, then come back here and save.
+        You&apos;ve been signed out, so your last edits aren&apos;t saved. Sign in, then come back and save.
         <a className="button ghost small" href="/sign-in" target="_blank">Sign in again</a>
         <button className="button ghost small" onClick={retry}>Save your edits</button>
       </p>

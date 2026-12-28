@@ -55,7 +55,7 @@ const review = (change: Partial<Sections> = {}, more: Partial<Parameters<typeof 
 
 describe("reviewing a proposal", () => {
   it("passes a proposal that matches its notes", () => expect(review()).toEqual({ mustFix: [], lookAt: [] }));
-  it("catches an invented percentage", () => expect(review({ introduction: "This cuts delays by 40%." }).mustFix[0]).toEqual({ section: "introduction", message: "The percentage “40%” isn't in your notes or material.", claim: "40%" }));
+  it("catches an invented percentage", () => expect(review({ introduction: "This cuts delays by 40%." }).mustFix[0]).toEqual({ section: "introduction", kind: "figure", message: "The percentage “40%” isn't in your notes or material.", claim: "40%" }));
   it("catches a price that only the material mentions", () => expect(review({ pricing: "The cost is ₦4.5m, down from ₦9m." }).mustFix[0].message).toContain("Estimated pricing"));
   it("catches a missing price", () => expect(review({ pricing: "We will agree a fair price." }).mustFix[0].message).toContain("₦4.5m"));
   it("catches a changed timeline", () => expect(review({ timeline: "The work takes 3 months." }).mustFix).toHaveLength(2));

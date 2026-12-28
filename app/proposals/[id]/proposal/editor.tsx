@@ -7,17 +7,23 @@ import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
 import { ProposalText } from "@/components/proposal-text";
-import { MAX_SECTION, SECTIONS, type Fact, type Review, type SectionKey, type Sections } from "@/lib/proposal";
+import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import { restoreVersion, saveSection } from "../actions";
 
 export type VersionRow = { number: number; what: string; when: string };
-type Version = { number: number; cost: string | null; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
+type Version = { number: number; cost: string[]; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
   id: string; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
 
+/** The review in three lines. Every problem falls in exactly one. */
+const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
+  { label: "Open gaps", fails: (i) => i.kind === "gap" },
+  { label: "Figures and dates", fails: (i) => i.kind === "figure" },
+  { label: "Quotes", fails: (i) => i.kind === "quote" },
+];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
 export function ProposalEditor({ id, canEdit, ready, running, version, history }: Props) {
@@ -97,12 +103,12 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
           <div className="panel empty">
             <h2>No draft yet</h2>
             {!canEdit ? <p>The salesperson hasn&apos;t written this proposal yet.</p>
-              : ready ? <><p>Claude writes a first draft from your notes and material. Nothing goes to the client.</p>
+              : ready ? <><p>Claude writes it from your notes. Nothing goes to the client.</p>
                 <button className="button" disabled={busy} onClick={() => write()}><Icon name="sparkles" />Write the draft</button>
                 <ul className="promises">
-                  <li><Icon name="shield" /><span><strong>Checked against your notes</strong>Any figure, date or address that isn&apos;t in them gets flagged.</span></li>
-                  <li><Icon name="help" /><span><strong>No guessing</strong>Anything missing is marked “To confirm”, with a question to ask the client.</span></li>
-                  <li><Icon name="history" /><span><strong>Nothing is lost</strong>Every version is kept, so you can always go back.</span></li>
+                  <li><Icon name="shield" /><span><strong>Checked</strong>Figures that aren&apos;t in your notes get flagged</span></li>
+                  <li><Icon name="help" /><span><strong>No guessing</strong>Gaps are marked “To confirm”</span></li>
+                  <li><Icon name="history" /><span><strong>Nothing lost</strong>Every version is kept</span></li>
                 </ul></>
               : <><p>Some notes are still missing.</p><Link className="button" href={`/proposals/${id}`}>Finish the notes</Link></>}
           </div>
@@ -160,7 +166,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
                   <div className="field">
                     <label htmlFor={`ask-${key}`}>What should change?</label>
                     <textarea id={`ask-${key}`} autoFocus rows={2} maxLength={500} value={mine.text} disabled={busy} onChange={(e) => setOpen({ ...mine, text: e.target.value })} aria-describedby={`ask-${key}-help`} />
-                    <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts belong in the notes. The other sections stay as they are.</p>
+                    <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts go in the notes.</p>
                   </div>
                 )}
                 <ul className="margin">
@@ -183,9 +189,13 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
 
       <aside className="aside" aria-label="About this draft">
         <section className="panel" data-tone={mustFix.length === 0 ? "mint" : "coral"} aria-labelledby="checked-title">
-          <h2 id="checked-title">{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} ${mustFix.length === 1 ? "thing" : "things"} to fix`}</h2>
-          <p className="note">{mustFix.length === 0 ? "Every figure, date, address and quote was found in your notes or material. The wording still needs your eye."
-            : "These don't match your notes or material. Each one is marked under the text it's about."}</p>
+          <h2 id="checked-title">{mustFix.length === 0 ? "Checks passed" : `${mustFix.length} to fix`}</h2>
+          <ul className="checks">
+            {CHECKS.map(({ label, fails }) => {
+              const count = mustFix.filter((i) => fails(i)).length;
+              return <li key={label}><Icon name={count ? "alert" : "done"} />{label}<small>{count || "OK"}</small></li>;
+            })}
+          </ul>
         </section>
         {questions.length > 0 && (
           <section className="panel" data-tone="yellow" aria-labelledby="questions-title">
@@ -222,10 +232,10 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
               </ul>
             </details>
           )}
-          {version.cost && <p className="note">This version: {version.cost}</p>}
+          {version.cost.length > 0 && <ul className="badges" aria-label="How this version was written">{version.cost.map((c) => <li key={c} className="badge">{c}</li>)}</ul>}
           {canEdit && !open && (confirming ? (
             <div className="stack">
-              <p>This replaces every section. Your current text stays under Earlier versions.</p>
+              <p>This replaces every section. The current text is kept.</p>
               <div className="actions">
                 <button className="button" disabled={busy} onClick={() => write()}>Replace the draft</button>
                 <button className="button ghost small" onClick={() => setConfirming(false)}>Cancel</button>
@@ -238,7 +248,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
 
       {progress || (open ? (
         <ActionBar title={`${open.mode === "edit" ? "Editing" : "Rewriting"} ${SECTIONS.find((s) => s.key === open.section)?.title}`}
-          message={open.mode === "edit" ? "Your changes are checked against the notes when you save." : "Claude rewrites this section only."}>
+          message={open.mode === "edit" ? "Checked against the notes when you save." : "Claude rewrites this section only."}>
           <button className="button quiet" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button>
           {open.mode === "edit"
             ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>{saving && <Spinner />}Save</button>
@@ -246,7 +256,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history }
         </ActionBar>
       ) : (
         <ActionBar done={!current} title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
-          message={current?.message ?? "Read it through once more before review."}
+          message={current?.message ?? "Read it through before review."}
           steps={{ at, count: mustFix.length, go: choose }}>
           {canEdit && current && (current.section === null ? <Link className="button" href={`/proposals/${id}`}>Open the notes</Link> : (
             <>

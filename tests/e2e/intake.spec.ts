@@ -76,7 +76,7 @@ test("two tabs cannot overwrite each other", async ({ page, context }) => {
   await other.waitForTimeout(1500);
   await page.getByLabel("Client name").fill("From tab one");
   await page.getByLabel("Client name").blur();
-  await expect(page.getByText("Someone changed this proposal")).toBeVisible();
+  await expect(page.getByText("This proposal changed in another tab")).toBeVisible();
   await expect(page.getByLabel("Client name")).toHaveValue("From tab one");
   await page.getByRole("button", { name: "Load the latest version" }).click();
   await expect(page.getByLabel("Client name")).toHaveValue("From tab two");
@@ -155,9 +155,9 @@ test("another salesperson's proposal looks like it doesn't exist", async ({ page
 test("the stage blocks filter the list", async ({ page }) => {
   await signIn(page, "sales");
   await page.getByRole("link", { name: /Being written/ }).click();
-  await expect(page.getByText("Showing being written.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Being written", exact: true })).toBeVisible();
   await page.goto("/proposals?stage=sent");
-  await expect(page.getByText("Nothing has been sent to a client yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sent", exact: true })).toBeVisible();
   await page.goto("/proposals?stage=nonsense&stage=x");
   await expect(page.locator(".rows a").first()).toBeVisible();
 });
@@ -230,7 +230,7 @@ test("the dashboard numbers match the list, and every action is a real button", 
   expect(written).toBeGreaterThan(0);
   await expect(page.getByRole("region", { name: "Pick up next" }).getByRole("link").first()).toHaveAttribute("href", /\/proposals\/[0-9a-f-]{36}$/);
   await page.getByRole("link", { name: "Being written", exact: true }).click();
-  await expect(page.getByText("Showing being written.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Being written", exact: true })).toBeVisible();
   await expect(page.locator(".rows a")).toHaveCount(Math.min(written, 100));
   await expect(numbers).toHaveCount(0);
   await page.locator(".rows a").first().click();

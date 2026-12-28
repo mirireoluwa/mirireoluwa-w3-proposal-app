@@ -14,11 +14,11 @@ export const STATUS = {
 
 export type Status = keyof typeof STATUS;
 
-/** The coloured blocks at the top of the list. Every status belongs to exactly one. */
-export const STAGES: { key: string; label: string; about: string; empty: string; tone: string; icon: IconName; statuses: Status[] }[] = [
-  { key: "writing", label: "Being written", about: "The salesperson is on it", empty: "Nothing is being written right now.", tone: "yellow", icon: "pencil", statuses: ["draft", "changes_requested"] },
-  { key: "review", label: "In review", about: "Waiting for a colleague", empty: "Nothing is waiting for a colleague to read.", tone: "lavender", icon: "eye", statuses: ["in_review"] },
-  { key: "approved", label: "Approved", about: "Ready for the client", empty: "Nothing is approved and waiting to go out.", tone: "mint", icon: "done", statuses: ["approved", "sending"] },
-  { key: "sent", label: "Sent", about: "With the client", empty: "Nothing has been sent to a client yet.", tone: "green", icon: "send", statuses: ["sent"] },
-  { key: "problem", label: "Not delivered", about: "Needs a look", empty: "Every sent proposal was delivered.", tone: "coral", icon: "alert", statuses: ["send_failed", "send_unconfirmed"] },
+/** The stages on the list page. Every status belongs to exactly one. */
+export const STAGES: { key: string; label: string; empty: string; tone: string; icon: IconName; statuses: Status[] }[] = [
+  { key: "writing", label: "Being written", empty: "Nothing is being written right now.", tone: "yellow", icon: "pencil", statuses: ["draft", "changes_requested"] },
+  { key: "review", label: "In review", empty: "Nothing is waiting for a colleague to read.", tone: "lavender", icon: "eye", statuses: ["in_review"] },
+  { key: "approved", label: "Approved", empty: "Nothing is approved and waiting to go out.", tone: "mint", icon: "done", statuses: ["approved", "sending"] },
+  { key: "sent", label: "Sent", empty: "Nothing has been sent to a client yet.", tone: "green", icon: "send", statuses: ["sent"] },
+  { key: "problem", label: "Not delivered", empty: "Every sent proposal was delivered.", tone: "coral", icon: "alert", statuses: ["send_failed", "send_unconfirmed"] },
 ];

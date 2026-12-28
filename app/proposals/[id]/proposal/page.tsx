@@ -14,7 +14,11 @@ import { ProposalEditor, type VersionRow } from "./editor";
 export const metadata: Metadata = { title: "Proposal" };
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const VERSION = "number, sections, facts, questions, inputs, ai_calls(model, cost_usd, duration_ms)";
 const STALE_CALL = 5 * 60 * 1000;
+
+/** "claude-sonnet-5-6" reads better as "Sonnet 5.6". */
+const modelName = (id: string) => id.replace(/^claude-(\w)(\w*)-(\d+)-(\d+).*$/, (_, a, rest, major, minor) => `${a.toUpperCase()}${rest} ${major}.${minor}`);
 
 function describe(kind: string, changed: string | null) {
   const title = SECTIONS.find((s) => s.key === changed)?.title;
@@ -30,21 +34,25 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [proposal, versions, materials, calls] = await Promise.all([
+  const [proposal, newest, versions, materials, calls] = await Promise.all([
     supabase.from("proposals").select("*").eq("id", id).maybeSingle(),
+    supabase.from("proposal_versions").select(VERSION).eq("proposal_id", id).order("number", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("proposal_versions").select("number, kind, changed, created_at").eq("proposal_id", id).order("number", { ascending: false }).limit(50),
     loadMaterials(supabase, id),
     supabase.from("ai_calls").select("section, started_at").eq("proposal_id", id).eq("status", "running").limit(1),
   ]);
-  const failed = proposal.error ?? versions.error ?? calls.error;
+  const failed = proposal.error ?? newest.error ?? versions.error ?? calls.error;
   if (failed) throw new Error(`Opening proposal text failed: ${failed.code} ${failed.message}`);
   if (!proposal.data) notFound();
   const row = proposal.data;
 
-  // Read by number after the proposal row, so the text always belongs to the version we say it is.
-  const { data: version, error } = await supabase.from("proposal_versions").select("number, sections, facts, questions, inputs, ai_calls(model, cost_usd, duration_ms)")
-    .eq("proposal_id", id).eq("number", row.current_version ?? 0).maybeSingle();
-  if (error) throw new Error(`Opening proposal version failed: ${error.code} ${error.message}`);
+  // Asked for together with the row to save a trip. If someone saved in between, the numbers differ and the right one is read again.
+  let version = newest.data;
+  if (version?.number !== (row.current_version ?? undefined)) {
+    const again = await supabase.from("proposal_versions").select(VERSION).eq("proposal_id", id).eq("number", row.current_version ?? 0).maybeSingle();
+    if (again.error) throw new Error(`Opening proposal version failed: ${again.error.code} ${again.error.message}`);
+    version = again.data;
+  }
 
   const intake = toIntake(row);
   const status = row.status as Status;
@@ -65,7 +73,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
         version={version && review ? {
           number: version.number,
-          cost: spend?.cost_usd != null ? `${spend.model}, ${Math.round((spend.duration_ms ?? 0) / 1000)} seconds, $${spend.cost_usd.toFixed(4)}` : null,
+          cost: spend?.cost_usd != null ? [modelName(spend.model), `${Math.round((spend.duration_ms ?? 0) / 1000)} seconds`, `$${spend.cost_usd.toFixed(4)}`] : [],
           sections: version.sections as Sections, questions: version.questions as string[],
           facts: facts.map((f) => ({ ...f, real: quoteIsReal(f, materials) })),
           review,

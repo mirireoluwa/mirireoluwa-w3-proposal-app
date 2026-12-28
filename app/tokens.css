@@ -57,6 +57,7 @@
   --color-line-on-dark: #3a3a3a;
   --color-surface-dark-raised: #262626; /* project: quiet buttons on the floating bar */
   --color-text: #0a0a0a;
+  --color-text-read: #3f3f45;    /* project: long proposal text, softer than headings (10:1 on white) */
   --color-text-subtle: #55555a;
   --color-text-on-brand: #ffffff;
   --color-border: #d9d9d6;

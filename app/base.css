@@ -9,6 +9,8 @@ body {
   background: var(--color-surface);
   color: var(--color-text);
   font: var(--font-weight-regular) var(--font-size-body) / var(--line-height-body) var(--font-family-body);
+  /* Without this a Mac draws every letter slightly thicker. */
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
 :focus-visible { outline: var(--border-width-strong) solid var(--color-focus); outline-offset: var(--space-025); }
 .container {

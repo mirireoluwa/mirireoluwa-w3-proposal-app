@@ -80,8 +80,9 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 /* Top bar: where you are, the views, the key facts. All of it stays on large screens, only the views on small ones */
 .topbar { display: contents; }
 .topbar-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-150) var(--space-300); padding: var(--space-200) var(--layout-margin) 0; }
-.topbar-title > div:first-child { flex: 1 1 10rem; min-width: 0; display: grid; gap: var(--space-025); }
+.topbar-title > div:first-of-type { flex: 1 1 10rem; min-width: 0; display: grid; gap: var(--space-025); }
 .topbar h1 { font-size: var(--font-size-h1-large); line-height: var(--line-height-h1-large); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.back { flex: none; align-self: center; }
 .topbar .crumb { overflow-wrap: anywhere; }
 .topbar-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-100) var(--space-200); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 @media (max-width: 47.99rem) { .updated { display: none; } }
@@ -105,7 +106,7 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
   /* The line stops at the panels, clear of the floating sidebar */
   .topbar::after { content: ""; position: absolute; bottom: 0; left: var(--layout-margin); right: var(--layout-margin); height: var(--border-width); background: var(--color-border); }
   .topbar-title { flex-wrap: nowrap; padding-top: 0; }
-  .topbar-title > div:first-child { flex: 1 1 0; }
+  .topbar-title > div:first-of-type { flex: 1 1 0; }
   .topbar-side { flex: none; }
   .topbar h1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-views { position: static; padding-block: var(--space-150) 0; }
@@ -180,6 +181,8 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 .row-main span, .rows time, .row-price { font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .row-price { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-price, .rows time { text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
+.pager { display: flex; align-items: center; gap: var(--space-100); padding-top: var(--space-200); }
+.pager p { margin-right: auto; color: var(--color-text-subtle); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .rows-head { display: none; }
 .rows a > *, .rows-head > * { min-width: 0; overflow-wrap: anywhere; }
 @media (min-width: 48rem) {
@@ -209,6 +212,7 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 .field [aria-invalid="true"] { border-color: var(--color-danger); }
 .field-hint, .field-error, .form-error { font-size: var(--font-size-compact); line-height: var(--line-height-compact); color: var(--color-text-subtle); }
 .field-hint:empty, .form-error:empty { display: none; }
+.field .actions { padding-top: var(--space-100); }
 .field-error, .form-error { color: var(--color-danger); }
 
 /* Titles sit left of their text once there is room */

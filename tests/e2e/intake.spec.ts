@@ -146,7 +146,7 @@ test("another salesperson's proposal looks like it doesn't exist", async ({ page
   await signIn(stranger, "sales2");
   await expect(stranger).toHaveURL(/\/proposals$/);
   await page.getByRole("link", { name: "Proposals", exact: true }).click();
-  await page.locator(".rows a").first().click();
+  await page.locator(".rows a").filter({ hasText: "Draft" }).first().click();
   await expect(page).toHaveURL(/\/proposals\/[0-9a-f-]{36}$/);
   await stranger.goto(page.url());
   await expect(stranger.getByText("We can't find that page")).toBeVisible();
@@ -160,6 +160,51 @@ test("the stage blocks filter the list", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sent", exact: true })).toBeVisible();
   await page.goto("/proposals?stage=nonsense&stage=x");
   await expect(page.locator(".rows a").first()).toBeVisible();
+});
+
+test("a filter clicked straight after signing in shows its list", async ({ browser }) => {
+  // The page once stayed empty, depending on the exact moment, so several moments are tried.
+  await Promise.all([0, 100, 300, 600].map(async (wait) => {
+    const page = await (await browser.newContext()).newPage();
+    await signIn(page, "sales");
+    const filter = page.getByRole("link", { name: "Being written", exact: true });
+    await filter.waitFor();
+    await page.waitForTimeout(wait);
+    await filter.click();
+    await expect(page.getByRole("heading", { name: "Being written", exact: true })).toBeVisible();
+  }));
+});
+
+test("the list comes in pages of ten, and keeps its filter from page to page", async ({ page }) => {
+  await signIn(page, "sales2");
+  await expect(page).toHaveURL(/\/proposals$/);
+  await page.goto("/proposals?stage=writing");
+  const pager = page.getByRole("navigation", { name: "Pages of proposals" });
+  const names = () => page.locator(".rows.proposals a").evaluateAll((links) => links.map((l) => l.getAttribute("href")));
+  await expect(pager).toContainText(/1–10 of \d+/);
+  await expect(pager.getByRole("button", { name: "Previous" })).toBeDisabled();
+  const first = await names();
+  expect(first).toHaveLength(10);
+  await pager.getByRole("link", { name: "Next" }).click();
+  await expect(pager).toContainText(/11–\d+ of \d+/);
+  expect(page.url()).toContain("stage=writing");
+  expect((await names()).filter((n) => first.includes(n))).toEqual([]);
+  await pager.getByRole("link", { name: "Previous" }).click();
+  await expect(pager).toContainText(/1–10 of/);
+  // Back returns to the same page and filter, also after looking at both views of a proposal.
+  await pager.getByRole("link", { name: "Next" }).click();
+  await expect(pager).toContainText(/11–/);
+  await page.locator(".rows.proposals a").first().click();
+  await page.getByRole("link", { name: "Proposal", exact: true }).click();
+  await expect(page).toHaveURL(/\/proposal$/);
+  await page.getByRole("link", { name: "Back to proposals" }).click();
+  await expect(page).toHaveURL(/stage=writing&page=2$/);
+  await expect(pager).toContainText(/11–/);
+  // Pages that don't exist lead back to the first one.
+  for (const wrong of ["9999", "-3", "abc", "1e99", "2&page=3"]) {
+    await page.goto(`/proposals?stage=writing&page=${wrong}`);
+    await expect(pager).toContainText(/1–10 of/);
+  }
 });
 
 test("the password can be shown and hidden, and is hidden again on sign-in", async ({ page }) => {
@@ -186,7 +231,7 @@ test("a slow page shows a placeholder, then the page", async ({ page }) => {
     if (!route.request().headers()["next-router-prefetch"]) await new Promise((done) => setTimeout(done, 1500));
     await route.continue().catch(() => {});
   });
-  await page.locator(".rows a").first().click();
+  await page.locator(".rows a").filter({ hasText: "Draft" }).first().click();
   await expect(page.getByText("Loading", { exact: true })).toBeAttached();
   await expect(page.getByLabel("Company name")).toBeVisible();
 });
@@ -231,7 +276,7 @@ test("the dashboard numbers match the list, and every action is a real button", 
   await expect(page.getByRole("region", { name: "Pick up next" }).getByRole("link").first()).toHaveAttribute("href", /\/proposals\/[0-9a-f-]{36}$/);
   await page.getByRole("link", { name: "Being written", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Being written", exact: true })).toBeVisible();
-  await expect(page.locator(".rows a")).toHaveCount(Math.min(written, 100));
+  await expect(page.locator(".rows a")).toHaveCount(Math.min(written, 10));
   await expect(numbers).toHaveCount(0);
   await page.locator(".rows a").first().click();
   await expect(page.getByRole("navigation", { name: "Proposal steps" })).toBeVisible();

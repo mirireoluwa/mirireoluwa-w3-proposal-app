@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { RememberList } from "@/components/back-link";
 import { Icon } from "@/components/icon";
 import { LinkPending } from "@/components/motion";
 import { NewProposalLink } from "@/components/new-proposal-link";
@@ -14,7 +16,7 @@ import { STAGES, STATUS, type Status } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Proposals" };
 
-const LIMIT = 100;
+const PER_PAGE = 10;
 const CRUMB: Record<Role, string> = { salesperson: "Your proposals", approver: "For review", admin: "The whole team" };
 /** The two panels under the numbers: first what this person can act on, then what they're waiting for. */
 const NEXT: Record<Role, { key: string; title: string }[]> = {
@@ -55,7 +57,7 @@ function age(iso: string, now: Date) {
 const cleanSearch = (value: unknown) =>
   typeof value === "string" ? value.replace(/[^\p{L}\p{M}\p{N}\s&'’.-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "";
 
-type Search = Promise<{ stage?: string | string[]; q?: string | string[] }>;
+type Search = Promise<{ stage?: string | string[]; q?: string | string[]; page?: string | string[] }>;
 
 export default async function ProposalsPage({ searchParams }: { searchParams: Search }) {
   const member = await requireMember();
@@ -63,15 +65,24 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   const params = await searchParams;
   const stage = STAGES.find((s) => s.key === params.stage);
   const q = cleanSearch(params.q);
-  let listed = supabase.from("proposals").select("id, company_name, client_name, estimated_pricing, status, updated_at");
+  const page = Math.min(Math.max(Math.floor(Number(params.page)) || 1, 1), 10_000);
+  /** The same filter and search, on another page. */
+  const pageAt = (n: number) => {
+    const query = new URLSearchParams({ ...(stage && { stage: stage.key }), ...(q && { q }), ...(n > 1 && { page: String(n) }) }).toString();
+    return query ? `/proposals?${query}` : "/proposals";
+  };
+  let listed = supabase.from("proposals").select("id, company_name, client_name, estimated_pricing, status, updated_at", { count: "exact" });
   if (stage) listed = listed.in("status", stage.statuses);
   if (q) listed = listed.or(`company_name.ilike."%${q}%",client_name.ilike."%${q}%"`);
-  const [{ data, error }, ...counts] = await Promise.all([
-    listed.order("updated_at", { ascending: false }).limit(LIMIT),
+  const [{ data, error, count: matches }, ...counts] = await Promise.all([
+    // The id settles ties, so no proposal shows on two pages or on none.
+    listed.order("updated_at", { ascending: false }).order("id").range((page - 1) * PER_PAGE, page * PER_PAGE - 1),
     // The count, and the three that have waited longest (for sent ones, the three newest).
     ...STAGES.map((s) => supabase.from("proposals").select("id, company_name, client_name, status, updated_at", { count: "exact" })
       .in("status", s.statuses).order("updated_at", { ascending: s.key !== "sent" }).limit(3)),
   ]);
+  // An old bookmark, or a list that got shorter: the page no longer exists. If something else is wrong, the first page says so.
+  if (page > 1 && (error || data?.length === 0)) redirect(pageAt(1));
   const failed = error ?? counts.find((c) => c.error)?.error;
   if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
   const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
@@ -79,10 +90,12 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   const canWrite = member.role !== "approver";
   const now = new Date();
 
+  const pages = Math.ceil((matches ?? 0) / PER_PAGE);
   const filtered = Boolean(stage || q);
 
   return (
     <>
+      <RememberList />
       <TopBar crumb={CRUMB[member.role]} title="Proposals" viewsLabel="Filter by stage"
         views={[{ href: "/proposals", label: "All", current: !stage }, ...stages.map((s) => ({ href: `/proposals?stage=${s.key}`, label: s.label, current: s.key === stage?.key }))]}
         side={<div className="topbar-side">
@@ -182,7 +195,14 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 </ul>
               </>
             )}
-            {data.length === LIMIT && <p className="note">The {LIMIT} most recent. Search for older ones.</p>}
+            {pages > 1 && (
+              <nav className="pager" aria-label="Pages of proposals">
+                <p aria-live="polite">{(page - 1) * PER_PAGE + 1}–{(page - 1) * PER_PAGE + data.length} of {matches}</p>
+                {/* The list stays where it is on screen, so the buttons don't move away from the pointer. */}
+                {page > 1 ? <Link className="button ghost small" href={pageAt(page - 1)} scroll={false}>Previous<LinkPending /></Link> : <button type="button" className="button ghost small" disabled>Previous</button>}
+                {page < pages ? <Link className="button ghost small" href={pageAt(page + 1)} scroll={false}>Next<LinkPending /></Link> : <button type="button" className="button ghost small" disabled>Next</button>}
+              </nav>
+            )}
           </section>
         )}
       </div>

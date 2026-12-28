@@ -9,6 +9,8 @@ http.createServer((req, res) => {
   if (!headers.authorization?.startsWith("Bearer ey")) delete headers.authorization;
   const out = http.request({ host: "127.0.0.1", port: routes[prefix], method: req.method, path: req.url.slice(prefix.length) || "/", headers },
     (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
-  out.on("error", () => res.writeHead(502).end());
+  // A page that was left halfway cancels its requests. By then the answer may have started already.
+  out.on("error", () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
+  res.on("close", () => out.destroy());
   req.pipe(out);
 }).listen(54321, "127.0.0.1");

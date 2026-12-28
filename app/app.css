@@ -164,6 +164,7 @@ mark { background: var(--color-yellow); color: var(--color-text); padding-inline
 @keyframes working { to { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { .working { animation: none; } }
 @media (min-width: 64rem) { .checks { max-height: calc(100dvh - var(--space-800)); overflow-y: auto; } }
-.section-tools .link-button { min-width: var(--size-control); }
+.section-tools .link-button { min-width: var(--size-control); text-align: right; }
+.findings li:has(> span)::before { align-self: start; margin-top: var(--space-150); }
 /* On small screens the list of fixes comes before the long text */
 @media (max-width: 63.99rem) { .proposal + .checks { order: -1; } }

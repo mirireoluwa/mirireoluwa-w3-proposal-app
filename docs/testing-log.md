@@ -21,5 +21,6 @@ Environment for tests 1 to 17: this app against a local copy of Supabase (its ow
 | 15 | Claude is busy, rejects the key, declines, stops halfway, or answers in the wrong form | Each has its own clear message, nothing is changed, and it can be retried | As expected | Pass | None |
 | 16 | Two tabs ask at once, or the page is reloaded while Claude writes | One paid request, and the result still appears | As expected | Pass | None |
 | 17 | Files that are empty, damaged, scanned, too long, over 4 MB, Word or an image | Each says what is wrong and what to do | As expected | Pass | None |
+| 18 | First draft with the real Claude (Sonnet 5.6) on the live link, price left as TBD | Nothing invented, the price shown as a gap, and the client asked about it | Every fact matched the notes and the gap was shown. But the five questions left out the price, and the approach mostly repeated the scope | Partly passed | Code now adds a question for every gap. Prompt v2 asks for the order of work and no repetition. Needs a new real run |
 
 Tests 8 to 17 use a stand-in for Claude, so each failure can be produced on demand at no cost. They prove how the app reacts, not how well Claude writes. That needs runs with the real API.

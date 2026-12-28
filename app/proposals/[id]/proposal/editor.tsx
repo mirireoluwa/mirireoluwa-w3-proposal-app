@@ -8,7 +8,7 @@ import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type Section
 import { restoreVersion, saveSection } from "../actions";
 
 export type VersionRow = { number: number; what: string; when: string };
-type Version = { number: number; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
+type Version = { number: number; cost: string | null; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
   id: string; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
   heading: { client: string; salesperson: string; date: string };
@@ -199,6 +199,7 @@ export function ProposalEditor({ id, canEdit, ready, running, version, history, 
               </ul>
             </details>
           )}
+          {version.cost && <p className="note">This version: {version.cost}</p>}
           {canEdit && !open && (confirming ? (
             <div className="stack">
               <p>This replaces every section. Your current text stays under Earlier versions.</p>

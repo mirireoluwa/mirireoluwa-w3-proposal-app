@@ -34,6 +34,6 @@ http.createServer(async (req, res) => {
     timeline: `We expect the work to take ${n["Proposed timeline"]}.`,
     pricing: company.includes("Invents") ? "The cost is ₦2,000,000." : `The estimated cost is ${n["Estimated pricing"]}.`,
     facts_from_material: quote ? [{ section: "recommended_approach", statement: quote, quote: company.includes("Misquotes") ? "Words that are nowhere in the file" : quote, source: material.name }] : [],
-    questions_for_client: ask.known_gaps.length ? ["What budget have you set aside for this?"] : [],
+    questions_for_client: ["Who sends the updates today?"],
   });
 }).listen(54330, "127.0.0.1", () => console.log("fake Claude on 54330"));

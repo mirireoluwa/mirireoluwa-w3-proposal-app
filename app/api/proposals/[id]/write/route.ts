@@ -3,7 +3,7 @@ import { answer, problem, refuse } from "@/lib/api";
 import { askClaude, explain, type Failure, type Usage } from "@/lib/claude";
 import { claudeKey, claudeModel, type Model } from "@/lib/env";
 import { checkIntake, toIntake } from "@/lib/intake";
-import { buildRequest, DraftSchema, RewriteSchema, WRITTEN } from "@/lib/prompt";
+import { buildRequest, DraftSchema, questionsFor, RewriteSchema, WRITTEN } from "@/lib/prompt";
 import { cleanText, enforceGaps, NEXT_STEPS, type Fact, type Material, type Sections } from "@/lib/proposal";
 import { createClient } from "@/lib/supabase";
 
@@ -79,7 +79,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const { facts_from_material, questions_for_client, ...written } = reply.value;
       sections = { ...written, next_steps: NEXT_STEPS };
       facts = facts_from_material;
-      questions = questions_for_client.slice(0, 5).map((q) => cleanText(q).slice(0, 300));
+      questions = questionsFor(intake, questions_for_client.map((q) => cleanText(q).slice(0, 300)).filter(Boolean));
     }
     for (const [key, text] of Object.entries(sections)) sections[key as keyof Sections] = cleanText(text);
     facts = facts.slice(0, 30).map((f) => ({ ...f, statement: cleanText(f.statement).slice(0, 300), quote: cleanText(f.quote).slice(0, 600) }));

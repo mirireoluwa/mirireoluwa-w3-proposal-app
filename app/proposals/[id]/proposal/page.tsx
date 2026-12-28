@@ -42,13 +42,15 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const row = proposal.data;
 
   // Read by number after the proposal row, so the text always belongs to the version we say it is.
-  const { data: version, error } = await supabase.from("proposal_versions").select("number, sections, facts, questions, inputs")
+  const { data: version, error } = await supabase.from("proposal_versions").select("number, sections, facts, questions, inputs, ai_calls(model, cost_usd, duration_ms)")
     .eq("proposal_id", id).eq("number", row.current_version ?? 0).maybeSingle();
   if (error) throw new Error(`Opening proposal version failed: ${error.code} ${error.message}`);
 
   const intake = toIntake(row);
   const status = row.status as Status;
   const call = calls.data?.[0];
+  // Only the person who asked for the text (or an admin) can read what it cost. For others this is empty.
+  const spend = version?.ai_calls as unknown as { model: string; cost_usd: number | null; duration_ms: number | null } | null | undefined;
   const facts = (version?.facts ?? []) as Fact[];
   return (
     <>
@@ -65,7 +67,9 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
         heading={{ client: intake.client_name, salesperson: intake.salesperson_name, date: intake.date_of_call }}
         version={version ? {
-          number: version.number, sections: version.sections as Sections, questions: version.questions as string[],
+          number: version.number,
+          cost: spend?.cost_usd != null ? `${spend.model}, ${Math.round((spend.duration_ms ?? 0) / 1000)} seconds, $${spend.cost_usd.toFixed(4)}` : null,
+          sections: version.sections as Sections, questions: version.questions as string[],
           facts: facts.map((f) => ({ ...f, real: quoteIsReal(f, materials) })),
           review: reviewProposal({ sections: version.sections as Sections, facts, intake, materials, basedOn: version.inputs as Inputs }),
         } : null}

@@ -42,7 +42,8 @@ test("a missing price is shown as a gap, not guessed", async ({ page }) => {
   await draft(page, "Invents Gaps", { "Estimated pricing": "TBD" });
   await expect(section(page, "Pricing").locator("mark")).toHaveText("[To confirm: price]");
   await expect(section(page, "Pricing")).not.toContainText("2,000,000");
-  await expect(page.getByText("Questions for the client")).toBeVisible();
+  await expect(page.getByText("What budget have you set aside for this work?")).toBeVisible();
+  await expect(page.getByText(/This version: claude-sonnet-5-6, \d+ seconds, \$0\.0120/)).toBeVisible();
 });
 
 test("invented figures are caught, and fixing them clears the list", async ({ page }) => {

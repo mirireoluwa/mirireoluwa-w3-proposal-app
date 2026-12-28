@@ -1,4 +1,4 @@
-/* Headings, names and big numbers keep Space Grotesk. Everything people read or fill in uses Public Sans */
+/* Headings, names and big numbers keep Space Grotesk. Everything people read or fill in uses Instrument Sans */
 h1, h2, h3, .page-title, .side-brand, .sign-in-name, .stages strong, .row-main strong { font-family: var(--font-family-heading); }
 /* Component styles. Values come from tokens.css only. */
 h1, .page-title { font-size: var(--font-size-display); line-height: 1.1; font-weight: var(--font-weight-light); letter-spacing: var(--letter-spacing-display); overflow-wrap: anywhere; text-wrap: balance; }

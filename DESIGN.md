@@ -15,7 +15,7 @@ Fill in from the repo and the brief. Mark guesses "(assumed)".
 - **Token file:** app/tokens.css
 - **Layout:** black sidebar, then everything runs from the left margin to the right margin at every width, with no empty strip. A full-width colour block holds the company name on the left and price, timeline and call date on the right, with the tabs under it. Below: section titles, then the text or fields, then a column of help that stays in view (guide on notes; checks, client questions and versions on proposals). Warnings sit under the text they are about. The floating bar is exactly as wide as the text column. On small screens everything stacks in that order.
 - **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a delivery problem. Same colours in the list, the page block and the sidebar (lib/status.ts).
-- **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk for headings, client names and big numbers, Public Sans for everything people read or fill in, DM Mono for counts. Public Sans was picked because it reads cleanly at 14 to 18px and has the naira sign and Yoruba dotted letters. Same family as the Week 2 dashboard.
+- **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk for headings, client names and big numbers, Instrument Sans for everything people read or fill in (owner's choice, from truenorthplace.com), DM Mono for counts. Instrument Sans has no naira sign or Yoruba dotted letters, so those characters alone come from Public Sans. Same family as the Week 2 dashboard.
 
 ## 2. Base system
 

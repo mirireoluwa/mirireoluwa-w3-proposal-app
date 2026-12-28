@@ -215,14 +215,14 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 .sign-in { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
 .sign-in-brand { display: grid; background: var(--color-surface-dark); color: var(--color-text-on-dark); }
 .sign-in-name { padding: var(--space-300) var(--layout-margin); font-size: var(--font-size-h2); line-height: var(--line-height-h2); font-weight: var(--font-weight-light); letter-spacing: var(--letter-spacing-display); }
-.sign-in-panel { display: grid; gap: var(--space-400); align-content: start; width: 100%; max-width: 27rem; padding: var(--space-500) var(--layout-margin); }
+.sign-in-panel { display: grid; gap: var(--space-400); align-content: start; justify-self: center; width: 100%; max-width: 27rem; padding: var(--space-500) var(--layout-margin); }
 .sign-in-panel > div { display: grid; gap: var(--space-100); text-wrap: balance; }
 .example { display: none; }
-@media (min-width: 64rem) {
+@media (min-width: 48rem) {
   .sign-in { grid-template: 1fr / 1fr 1fr; }
   .sign-in-brand { grid-template-rows: auto 1fr; }
   .sign-in-name { padding-block: var(--space-400); }
-  .sign-in-panel { align-content: center; justify-self: center; }
+  .sign-in-panel { align-content: center; }
   .example { display: grid; align-content: space-between; gap: var(--space-600); padding: var(--space-400) var(--layout-margin) var(--space-500); }
   .example-label { margin-bottom: var(--space-150); color: var(--color-text-on-dark-subtle); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
   .example mark { display: inline-block; background: none; color: var(--color-mint); }

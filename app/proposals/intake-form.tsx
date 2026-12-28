@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActionBar, goTo } from "@/components/action-bar";
+import { Findings } from "@/components/findings";
 import { ProposalHead } from "@/components/proposal-head";
 import { checkIntake, FIELDS, type FieldKey, type Finding, type Intake } from "@/lib/intake";
 import type { Material } from "@/lib/proposal";
@@ -117,17 +117,20 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
   return (
     <>
       <ProposalHead title={fields.company_name.trim() || "New proposal"} id={savedId} current="notes"><SaveLabel state={save} retry={flush} /></ProposalHead>
-      <div className="doc">
+      <div className="wrap">
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
       {twin && (
-        <p className="notice" data-tone="amber" role="status">
+        <p className="notice" data-tone="yellow" role="status">
           You already have a proposal for this client and call date: <Link href={`/proposals/${twin.id}`}>{twin.company_name || "open it"}</Link>.
         </p>
       )}
+      <div className="form-layout">
+        <div className="form">
         <form className="form" onSubmit={(e) => e.preventDefault()}>
           {GROUPS.map((group) => (
             <section key={group.id} aria-labelledby={`group-${group.id}`} className="form-group">
               <h2 id={`group-${group.id}`}>{group.title}</h2>
+              <div className="fields">
               {FIELDS.filter((f) => f.group === group.id).map((f) => {
                 const error = errorFor(f.key);
                 const hint = HINTS[f.key];
@@ -139,7 +142,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
                   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(f.key, e.target.value),
                 };
                 return (
-                  <div className="field" key={f.key}>
+                  <div className={INPUTS[f.key] ? "field short" : "field"} key={f.key}>
                     <label htmlFor={f.key}>{f.label}</label>
                     {INPUTS[f.key] ? <input {...shared} {...INPUTS[f.key]} /> : <textarea {...shared} rows={f.max > 2000 ? 5 : 2} />}
                     <p id={`${f.key}-help`} className={error ? "field-error" : "field-hint"}>
@@ -148,11 +151,14 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
                   </div>
                 );
               })}
+              </div>
             </section>
           ))}
         </form>
         <Materials id={savedId} items={props.materials} />
+        </div>
         <CheckPanel {...result} next={next} leaving={leaving} />
+      </div>
       </div>
     </>
   );
@@ -169,7 +175,7 @@ function SaveLabel({ state, retry }: { state: SaveState; retry: () => void }) {
 function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => void; reload: () => void }) {
   if (state === "stale") {
     return (
-      <p className="notice" data-tone="red" role="alert">
+      <p className="notice" data-tone="coral" role="alert">
         Someone changed this proposal in another tab or window, so your last edits weren&apos;t saved. Copy anything you
         want to keep, then <button className="link-button" onClick={reload}>load the latest version</button>.
       </p>
@@ -177,31 +183,28 @@ function SaveProblem({ state, retry, reload }: { state: SaveState; retry: () => 
   }
   if (state === "signed_out") {
     return (
-      <p className="notice" data-tone="red" role="alert">
+      <p className="notice" data-tone="coral" role="alert">
         You&apos;ve been signed out, so your last edits aren&apos;t saved yet. <a href="/sign-in" target="_blank">Sign in again in a new tab</a>, then
         come back here and <button className="link-button" onClick={retry}>save your edits</button>.
       </p>
     );
   }
-  if (state === "locked") return <p className="notice" data-tone="red" role="alert">This proposal has moved past drafting, so its notes can&apos;t be changed here.</p>;
-  if (state === "not_allowed") return <p className="notice" data-tone="red" role="alert">Your account can&apos;t write proposals.</p>;
+  if (state === "locked") return <p className="notice" data-tone="coral" role="alert">This proposal has moved past drafting, so its notes can&apos;t be changed here.</p>;
+  if (state === "not_allowed") return <p className="notice" data-tone="coral" role="alert">Your account can&apos;t write proposals.</p>;
   return null;
 }
 
 function CheckPanel({ blockers, gaps, checks, next, leaving }: { blockers: Finding[]; gaps: Finding[]; checks: Finding[]; next: () => void; leaving: boolean }) {
   const ready = blockers.length === 0;
   const items = (list: Finding[]) => list.map((f) => ({ target: f.field, message: f.message }));
-  const message = !ready ? blockers[0].message
-    : gaps.length > 0 ? `${gaps.length} missing ${gaps.length === 1 ? "detail" : "details"} will say “To confirm”.`
-    : checks.length > 0 ? `${checks.length} worth checking first.` : "Everything Claude needs is here.";
   return (
-    <ActionBar title={ready ? "Ready to draft" : `${blockers.length} to add before drafting`} message={message} groups={[
-      { title: null, tone: "red", items: items(blockers) },
-      { title: "Will say “To confirm”", tone: "amber", items: items(gaps) },
-      { title: "Worth checking", tone: "blue", items: items(checks) },
-    ]}>
-      {ready ? <button type="button" className="button" disabled={leaving} onClick={next}>Continue to the proposal</button>
-        : <button type="button" className="button" onClick={() => goTo(blockers[0].field)}>Go to it</button>}
-    </ActionBar>
+    <aside className="checks" aria-labelledby="checks-title">
+      <h2 id="checks-title">{ready ? "Ready to draft" : `${blockers.length} to add before drafting`}</h2>
+      {ready && gaps.length + checks.length === 0 && <p>Everything Claude needs is here.</p>}
+      <Findings title={null} items={items(blockers)} tone="coral" />
+      <Findings title="Will say “To confirm”" items={items(gaps)} tone="yellow" />
+      <Findings title="Worth checking" items={items(checks)} tone="lavender" />
+      {ready && <button type="button" className="button" disabled={leaving} onClick={next}>Continue to the proposal</button>}
+    </aside>
   );
 }

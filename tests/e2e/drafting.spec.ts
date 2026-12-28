@@ -60,20 +60,12 @@ test("invented figures are caught, and fixing them clears the list", async ({ pa
   await expect(page.getByRole("heading", { name: "Matches your notes" })).toBeVisible();
 });
 
-test("the bar can take an invented figure out in one click", async ({ page }) => {
-  await draft(page, "Invents Bar");
+test("an invented figure is marked in the text and can be taken out in one click", async ({ page }) => {
+  await draft(page, "Invents Click");
   await expect(section(page, "Introduction").locator("mark.wrong")).toHaveText("40%");
-  await page.getByRole("button", { name: "Rewrite without it" }).click();
+  await page.getByRole("button", { name: "Rewrite without it" }).first().click();
   await expect(section(page, "Introduction")).toContainText("Rewritten: Take out “40%”");
   await expect(page.getByRole("button", { name: "Put the old text back" })).toBeVisible();
-});
-
-test("the full list of fixes opens, and choosing one goes to its section", async ({ page }) => {
-  await draft(page, "Invents List");
-  await page.getByRole("button", { name: "Show all" }).click();
-  await page.getByRole("link", { name: /“2,000,000”|2,000,000/ }).click();
-  await expect(section(page, "Pricing")).toBeFocused();
-  await expect(page.getByRole("button", { name: "Show all" })).toBeVisible();
 });
 
 test("rewriting one section leaves the others alone and can be undone", async ({ page }) => {
@@ -182,7 +174,6 @@ test("editing the notes after drafting is pointed out", async ({ page }) => {
   await page.getByRole("link", { name: "Notes" }).click();
   await page.getByLabel("Estimated pricing").fill("₦5,000,000");
   await page.getByRole("button", { name: "Continue to the proposal" }).click();
-  await page.getByRole("button", { name: "Show all" }).click();
   await expect(page.getByText("Changed since this draft was written: Estimated pricing.")).toBeVisible();
   await expect(page.getByText("“₦4,500,000” isn't in your notes")).toBeVisible();
 });

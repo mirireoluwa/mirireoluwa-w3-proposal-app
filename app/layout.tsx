@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
-import localFont from "next/font/local";
+import { DM_Mono, Space_Grotesk } from "next/font/google";
 import "./tokens.css";
 import "./base.css";
 import "./app.css";
 
-const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" });
-// Geist's web files have no naira sign, so this one character comes from Inter.
-const naira = localFont({
-  src: "./fonts/naira.woff2", weight: "100 900", variable: "--font-naira", adjustFontFallback: false,
-  declarations: [{ prop: "unicode-range", value: "U+20A6" }],
-});
+const sans = Space_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-space-grotesk" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dm-mono" });
 
 export const metadata: Metadata = {
   title: { default: "Koya proposals", template: "%s · Koya proposals" },
@@ -19,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${naira.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

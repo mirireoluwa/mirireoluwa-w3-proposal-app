@@ -20,7 +20,7 @@ export default async function ProposalsPage() {
   const canWrite = member.role !== "approver";
 
   return (
-    <div className="list-page">
+    <div className="wrap list-page">
       <div className="page-head">
         <h1>Proposals</h1>
         {canWrite && data.length > 0 && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
@@ -32,7 +32,9 @@ export default async function ProposalsPage() {
           {canWrite && <Link className="button" href="/proposals/new" prefetch={false}>New proposal</Link>}
         </div>
       ) : (
-        <ul className="rows">
+        <>
+        <div className="rows-head" aria-hidden="true"><span>Client</span><span>Price</span><span>Status</span><span>Updated</span></div>
+        <ul className="rows proposals">
           {data.map((p) => (
             <li key={p.id}>
               <Link href={`/proposals/${p.id}`}>
@@ -47,6 +49,7 @@ export default async function ProposalsPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
       {data.length === LIMIT && <p className="note">Showing the {LIMIT} most recent proposals.</p>}
     </div>

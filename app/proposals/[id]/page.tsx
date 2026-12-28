@@ -32,7 +32,7 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <ProposalHead title={intake.company_name || "Company not entered"} id={id} current="notes"><StatusLabel status={status} /></ProposalHead>
-      <dl className="facts doc">
+      <dl className="facts wrap">
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>
         ))}

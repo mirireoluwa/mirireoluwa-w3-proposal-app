@@ -39,6 +39,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
   return (
     <section className="form-group" aria-labelledby="material-title">
       <h2 id="material-title">Supporting material <span className="optional">Optional</span></h2>
+      <div className="fields">
       {!id ? <p className="field-hint">You can add material once the first field is saved.</p> : (
         <>
           {items.length > 0 && (
@@ -94,6 +95,7 @@ export function Materials({ id, items }: { id: string | null; items: Material[] 
           {busy && <p className="field-hint" role="status">Working…</p>}
         </>
       )}
+      </div>
     </section>
   );
 }

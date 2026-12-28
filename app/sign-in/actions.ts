@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { SetupError } from "@/lib/env";
 import { createClient } from "@/lib/supabase";
 
-export type SignInState = { email: string; error: string } | null;
+export type SignInState = { email: string; error: string; done?: boolean } | null;
 
 export async function signIn(_: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -28,7 +28,7 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
     console.error("sign-in failed", error);
     return fail(error instanceof SetupError ? error.message : "We can't reach the sign-in service. Try again in a minute.");
   }
-  redirect("/proposals");
+  return { email, error: "", done: true };
 }
 
 export async function signOut() {

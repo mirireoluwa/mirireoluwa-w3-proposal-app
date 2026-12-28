@@ -1,10 +1,14 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Spinner } from "@/components/motion";
 import { signIn } from "./actions";
 
 export function SignInForm() {
-  const [state, action, pending] = useActionState(signIn, null);
+  const [state, action, sending] = useActionState(signIn, null);
+  // A full page load, on purpose. After a redirect from inside the action, Next.js 16.5.3 left the page
+  // empty when someone clicked a filter in the first second.
+  useEffect(() => { if (state?.done) window.location.replace("/proposals"); }, [state]);
+  const pending = sending || Boolean(state?.done);
   const [shown, setShown] = useState(false);
   return (
     // Hidden again on submit, so the browser never remembers the password as ordinary text.

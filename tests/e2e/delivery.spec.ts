@@ -130,7 +130,7 @@ test("two tabs sending at once send one email", async ({ page, browser }) => {
   expect(inbox(company)).toHaveLength(1);
 });
 
-test("a send that was cut off is settled when someone looks", async ({ page, browser }) => {
+test("a send that was cut off is noticed from any page, and the salesperson is told", async ({ page, browser }) => {
   await approved(page, browser, `Cut off ${Date.now()}`);
   const id = page.url().match(/proposals\/([^/]+)/)![1];
   const print = `(select approved_fingerprint from public.proposals where id = '${id}')`;
@@ -139,8 +139,10 @@ test("a send that was cut off is settled when someone looks", async ({ page, bro
     insert into public.deliveries (proposal_id, share_id, version_number, fingerprint, recipient, actor_id, started_at)
       select '${id}', max(s.id), 1, ${print}, 'ada@client.example', (select owner_id from public.proposals where id = '${id}'), now() - interval '3 minutes' from public.shares s where proposal_id = '${id}';
     update public.proposals set status = 'sending', updated_at = now() - interval '3 minutes' where id = '${id}'`]);
-  await page.goto("/proposals");
-  await expect(page.getByText("Send not confirmed").first()).toBeVisible();
+  await page.goto("/proposals/new");
+  const bell = page.getByRole("button", { name: /^Notifications, / });
+  await bell.click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: /Cut off/ }).first()).toContainText("Check if the email went out");
   await page.goto(`/proposals/${id}/proposal`);
   await button(page, "No, it isn't there").click();
   await expect(button(page, "Try again")).toBeVisible();

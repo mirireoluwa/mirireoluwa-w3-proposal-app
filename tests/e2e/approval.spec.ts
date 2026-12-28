@@ -182,3 +182,32 @@ test("a character the PDF can't show is caught before review", async ({ page }) 
   await button(page, "Submit for review").click();
   await expect(alert(page)).toContainText("The PDF can't show “🚀”. Take it out first.");
 });
+
+test("the bell tells each person when a proposal needs them", async ({ page, browser }) => {
+  const company = `Bell ${Date.now()}`;
+  await draft(page, company);
+  await submit(page);
+  const bell = (p: Page) => p.getByRole("button", { name: /^Notifications/ });
+  const boss = await (await browser.newContext()).newPage();
+  await signIn(boss, "approver");
+  await expect(bell(boss)).toHaveAccessibleName(/\d+ unread/);
+  await bell(boss).click();
+  const notice = boss.getByRole("dialog", { name: "Notifications" }).getByRole("link", { name: new RegExp(company) });
+  await expect(notice).toContainText("Waiting for your review");
+  await notice.click();
+  await expect(button(boss, "Approve")).toBeVisible();
+  await expect(boss.getByRole("dialog", { name: "Notifications" })).toBeHidden();
+  await button(boss, "Approve").click();
+  await expect(panel(boss, "Approved")).toContainText("By you");
+
+  // The salesperson's tab was in the background and looks again when it comes back.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(bell(page)).toHaveAccessibleName(/unread/);
+  await bell(page).click();
+  const list = page.getByRole("dialog", { name: "Notifications" });
+  await expect(list.getByRole("link", { name: new RegExp(company) })).toContainText("Approved, ready to send");
+  await list.getByRole("button", { name: "Mark all read" }).click();
+  await expect(bell(page)).toHaveAccessibleName("Notifications");
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+});

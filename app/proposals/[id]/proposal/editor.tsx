@@ -68,8 +68,15 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
   useEffect(() => {
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    // Links inside the app don't count as leaving for the browser, so they get the same question here.
+    const ask = (event: MouseEvent) => {
+      const link = (event.target as Element).closest?.("a[href]");
+      if (!link || link.getAttribute("target") === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!window.confirm("Leave without saving? What you typed here will be lost.")) { event.preventDefault(); event.stopPropagation(); }
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", ask, true);
+    return () => { window.removeEventListener("beforeunload", warn); document.removeEventListener("click", ask, true); };
   }, [unsaved]);
 
   const busy = Boolean(writing) || saving || running;
@@ -197,7 +204,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
                   <div className="field">
                     <label htmlFor={`note-${key}`}>What should change here?</label>
                     <textarea id={`note-${key}`} autoFocus rows={2} maxLength={1000} value={notes[key]} disabled={busy} onChange={(e) => setNotes({ ...notes, [key]: e.target.value })} />
-                    <p><button className="button ghost small" disabled={busy} aria-label={`Remove the note on ${title}`}
+                    <p className="actions"><button className="button ghost small" disabled={busy} aria-label={`Remove the note on ${title}`}
                       onClick={() => setNotes(Object.fromEntries(Object.entries(notes).filter(([k]) => k !== key)))}>Remove note</button></p>
                   </div>
                 )}

@@ -12,7 +12,7 @@ export function ProposalHead({ about, id, current, intake, children }: {
 }) {
   const views = [{ href: id ? `/proposals/${id}` : "#", label: "Notes", icon: "pencil" as const, current: current === "notes" }];
   return (
-    <TopBar crumb={about || "Proposal"} title={intake.company_name.trim() || (id ? "Company not entered" : "New proposal")}
+    <TopBar back crumb={about || "Proposal"} title={intake.company_name.trim() || (id ? "Company not entered" : "New proposal")}
       viewsLabel="Proposal steps" side={<div className="topbar-side">{children}</div>}
       views={id ? [...views, { href: `/proposals/${id}/proposal`, label: "Proposal", icon: "file", current: current === "proposal" }] : views}
       facts={[["Price", intake.estimated_pricing.trim()], ["Timeline", intake.proposed_timeline.trim()], ["Call", longDate(intake.date_of_call)]]} />

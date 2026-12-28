@@ -197,3 +197,17 @@ test("the questions for the client can be copied", async ({ page, context }) => 
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("What budget have you set aside for this work?");
 });
+
+test("leaving with unsaved typing asks first", async ({ page }) => {
+  await draft(page, "Unsaved Co");
+  await page.getByRole("button", { name: "Edit Timeline" }).click();
+  await page.getByRole("textbox", { name: "Timeline" }).fill("Six weeks, starting in January.");
+  const asked: string[] = [];
+  page.once("dialog", (d) => { asked.push(d.message()); return d.dismiss(); });
+  await page.getByRole("link", { name: "Back to proposals" }).click();
+  await expect(page.getByRole("textbox", { name: "Timeline" })).toHaveValue("Six weeks, starting in January.");
+  expect(asked).toEqual(["Leave without saving? What you typed here will be lost."]);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("link", { name: "Back to proposals" }).click();
+  await expect(page).toHaveURL(/\/proposals$/);
+});

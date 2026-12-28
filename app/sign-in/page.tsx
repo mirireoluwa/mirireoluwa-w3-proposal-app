@@ -1,26 +1,37 @@
 import type { Metadata } from "next";
 import { Icon } from "@/components/icon";
-import { Journey } from "@/components/motion";
 import { SignInForm } from "./form";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-const STAGES = [
-  { tone: "yellow", title: "Notes", about: "What the client told you" },
-  { tone: "lavender", title: "Review", about: "Every figure checked against the notes" },
-  { tone: "mint", title: "Approval", about: "A colleague signs it off" },
-  { tone: "green", title: "Sent", about: "Only the approved version goes out" },
-];
+/** What the app does, shown once: the same facts in rough notes, then in the finished sentence. Large screens only. */
+function Example() {
+  return (
+    <figure className="example">
+      <div className="example-notes">
+        <p className="example-label">Your notes</p>
+        <p>call w/ Ada, tues</p>
+        <p>team copies <mark>120 deliveries</mark> a day by hand</p>
+        <p>wants tracking live in <mark>6 weeks</mark></p>
+        <p>price?? <mark data-gap>not agreed yet</mark></p>
+      </div>
+      <div className="example-proposal">
+        <p className="example-label">Your proposal</p>
+        <p>
+          Your team copies <mark>120 deliveries</mark> a day by hand. In <mark>6 weeks</mark>, clients
+          will track their own. Price: <mark data-gap>to confirm</mark>.
+        </p>
+      </div>
+    </figure>
+  );
+}
 
 export default function SignInPage() {
   return (
     <main className="sign-in">
       <div className="sign-in-brand">
-        <p>Koya proposals</p>
-        <div className="stage-bands">
-          <ol>{STAGES.map((s) => <li key={s.title} data-tone={s.tone}>{s.title}<small>{s.about}</small></li>)}</ol>
-          <Journey />
-        </div>
+        <p className="sign-in-name">Koya proposals</p>
+        <Example />
       </div>
       <div className="sign-in-panel">
         <div>

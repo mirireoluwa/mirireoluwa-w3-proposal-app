@@ -44,9 +44,9 @@
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-bold: 700;
-  --font-family-body: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-family-body: var(--font-public-sans), system-ui, sans-serif;
   --font-family-mono: var(--font-dm-mono), ui-monospace, monospace; /* project: counts and codes */
-  --font-family-heading: var(--font-family-body);
+  --font-family-heading: var(--font-space-grotesk), system-ui, sans-serif;
 
   /* Colour roles: set the values per brand, keep the names */
   --color-surface: #ffffff;
@@ -109,7 +109,6 @@
   --duration-slow: 400ms;
   --duration-pulse: 900ms;    /* project: placeholders and the turning ring */
   --duration-writing: 6000ms; /* project: one pass of the writing lines */
-  --duration-journey: 4000ms; /* project: sign-in graphic, plays once */
   --stagger: 40ms;            /* project: between items that arrive together */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out: cubic-bezier(0, 0, 0.2, 1);

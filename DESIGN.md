@@ -14,8 +14,8 @@ Fill in from the repo and the brief. Mark guesses "(assumed)".
 - **Stack:** Next.js, plain CSS with tokens, no component library.
 - **Token file:** app/tokens.css
 - **Layout:** black sidebar, then everything runs from the left margin to the right margin at every width, with no empty strip. A full-width colour block holds the company name on the left and price, timeline and call date on the right, with the tabs under it. Below: section titles, then the text or fields, then a column of help that stays in view (guide on notes; checks, client questions and versions on proposals). Warnings sit under the text they are about. The floating bar is exactly as wide as the text column. On small screens everything stacks in that order.
-- **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a delivery problem. Same colours in the list, the page block and the sign-in page (lib/status.ts).
-- **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk, with DM Mono for counts. Same family as the Week 2 dashboard.
+- **Colour means whose turn it is:** yellow the salesperson, lavender the approver, mint ready, green sent, coral or orange a delivery problem. Same colours in the list, the page block and the sidebar (lib/status.ts).
+- **Brand:** black, white and the Koya deck colours (mint, green, yellow, lavender, orange, coral). Space Grotesk for headings, client names and big numbers, Public Sans for everything people read or fill in, DM Mono for counts. Public Sans was picked because it reads cleanly at 14 to 18px and has the naira sign and Yoruba dotted letters. Same family as the Week 2 dashboard.
 
 ## 2. Base system
 
@@ -117,7 +117,7 @@ _Project already committed to another system? Name it here, replace the values b
 - Everyday motion runs 100 to 400ms, moves only `transform`, `opacity` or `clip-path`, and never delays a click. Pieces live in `components/motion.tsx`, keyframes at the end of `app/app.css`.
 - A block of colour wipes in from the left. Text and rows rise. Margin notes slide in from the right. Highlights sweep over the words they mark.
 - Only what changed moves: a rewritten section, not the whole proposal.
-- Two motion graphics: the proposal that travels through the stages on sign-in (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
+- Two motion graphics: the notes that turn into a proposal on sign-in (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
 - Every wait has words beside the movement. Page placeholders and link lines wait 150ms, so fast pages don't flicker.
 - With reduced motion on, nothing moves and every state still reads correctly. A browser test checks the sign-in page.
 
@@ -145,6 +145,7 @@ Corrections from the owner that apply beyond one screen. One line each, with the
 | All pages | Keep the black sidebar and Koya style | Owner tried a white minimalist version and came back to this |
 | All pages | One floating black bar for actions, one mint button in it | Owner asked for the floating controls from the white version |
 | All pages | Be bold with the deck colours and large light type | Owner found the plain white layout too weak |
+| Sign-in | Black side showing one real example, notes to proposal; no colour bands | Owner disliked the four stacked bands |
 | All pages | Fill the width, line up both edges | Owner found too much space on the right |
 | All pages | Icons beside words, never alone, 16px | They help scanning; the words carry the meaning |
 | All pages | Few words, clear type, hairlines | Owner asked for less clutter |

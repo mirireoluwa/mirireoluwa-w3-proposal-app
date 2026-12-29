@@ -152,10 +152,17 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
     const target = mustFix[to].section;
     if (target) goTo(`section-${target}`);
   };
+  /** Sits right under the box it belongs to, with what went wrong, so nobody has to look elsewhere on the page. */
+  const buttons = (send: React.ReactNode) => (
+    <>
+      {alert}
+      <p className="actions">{send}<button className="button ghost" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button></p>
+    </>
+  );
   const whole = [...(canEdit ? [] : mustFix), ...lookAt].filter((i) => !i.section);
   return (
     <div className="content">
-      {alert}
+      {!open && alert}
       {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
       <div className="split">
       <article className="panel proposal split-main" aria-label="Proposal">
@@ -188,6 +195,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
                     <label className="visually-hidden" htmlFor={`edit-${key}`}>{title}</label>
                     <textarea id={`edit-${key}`} autoFocus rows={6} maxLength={MAX_SECTION} value={mine.text} onChange={(e) => setOpen({ ...mine, text: e.target.value })} aria-describedby={`edit-${key}-help`} />
                     <p className="field-hint" id={`edit-${key}-help`}>Start a line with “- ” to make a list.</p>
+                    {buttons(<button className="button" disabled={busy} onClick={() => change(() => saveSection(id, key, mine.before, mine.text))}>{saving && <Spinner />}Save</button>)}
                   </div>
                 ) : writing === key || writing === "all" || elsewhere ? <WritingLines /> : (
                   // Only text that changed gets a new key, so only that section moves.
@@ -198,6 +206,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
                     <label htmlFor={`ask-${key}`}>What should change?</label>
                     <textarea id={`ask-${key}`} autoFocus rows={2} maxLength={500} value={mine.text} disabled={busy} onChange={(e) => setOpen({ ...mine, text: e.target.value })} aria-describedby={`ask-${key}-help`} />
                     <p className="field-hint" id={`ask-${key}-help`}>For example: make it shorter. New facts go in the notes.</p>
+                    {buttons(<button className="button" disabled={busy} onClick={() => write(key, mine.text)}>{writing === key ? <Spinner /> : <Icon name="wand" />}Rewrite section</button>)}
                   </div>
                 )}
                 {decide && notes[key] !== undefined && (
@@ -218,7 +227,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
                   {look.map((issue) => <li key={issue.message} data-tone="lavender"><Icon name="eye" />{issue.message}</li>)}
                 </ul>
                 {undo?.section === key && !open && (
-                  <p className="note" role="status">Rewritten.<button className="button ghost small" disabled={busy}
+                  <p className="note actions" role="status"><span>Rewritten.</span><button className="button ghost small" disabled={busy}
                     onClick={() => change(() => saveSection(id, key, sections[key], undo.before))}>Put the old text back</button></p>
                 )}
               </div>
@@ -309,15 +318,8 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
       </aside>
       </div>
 
-      {progress || (open ? (
-        <ActionBar title={`${open.mode === "edit" ? "Editing" : "Rewriting"} ${SECTIONS.find((s) => s.key === open.section)?.title}`}
-          message={open.mode === "edit" ? "Checked against the notes when you save." : "Claude rewrites this section only."}>
-          <button className="button quiet" disabled={busy} onClick={() => { setOpen(null); setProblem(""); }}>Cancel</button>
-          {open.mode === "edit"
-            ? <button className="button" disabled={busy} onClick={() => change(() => saveSection(id, open.section, open.before, open.text))}>{saving && <Spinner />}Save</button>
-            : <button className="button" disabled={busy} onClick={() => write(open.section, open.text)}>Rewrite section</button>}
-        </ActionBar>
-      ) : canEdit ? (
+      {/* While a section is open, its own buttons are the next step, so there is no bar. */}
+      {progress || (open ? null : canEdit ? (
         <ActionBar done={!current} title={current ? `${mustFix.length} to fix before review` : "Matches your notes"}
           message={current?.message ?? "Read it through, then submit it to a colleague."}
           steps={{ at, count: mustFix.length, go: choose }}>

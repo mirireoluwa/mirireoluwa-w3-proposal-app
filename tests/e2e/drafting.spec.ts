@@ -73,7 +73,13 @@ test("rewriting one section leaves the others alone and can be undone", async ({
   const before = await section(page, "Timeline").textContent();
   await page.getByRole("button", { name: "Rewrite Introduction" }).click();
   await page.getByLabel("What should change?").fill("Make it warmer");
-  await page.getByRole("button", { name: "Rewrite section" }).click();
+  // The button sits inside the section it changes. If it fails, the reason shows there and the request is kept.
+  const send = section(page, "Introduction").getByRole("button", { name: "Rewrite section" });
+  await page.route("**/write", (route) => route.fulfill({ status: 502, json: { ok: false, message: "Claude is busy right now." } }), { times: 1 });
+  await send.click();
+  await expect(section(page, "Introduction").getByRole("alert")).toHaveText("Claude is busy right now.");
+  await expect(page.getByLabel("What should change?")).toHaveValue("Make it warmer");
+  await send.click();
   await expect(section(page, "Introduction")).toContainText("Rewritten: Make it warmer");
   expect(await section(page, "Timeline").textContent()).toBe(before);
   await page.getByRole("button", { name: "Put the old text back" }).click();

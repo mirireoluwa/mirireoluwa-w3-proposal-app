@@ -40,6 +40,13 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
   if (page > 1 && (error || data?.length === 0)) redirect(address(1));
   if (error) throw new Error(`Listing activity failed: ${error.code} ${error.message}`);
 
+  // A review and its line here are saved in the same moment, so the time links them. Other steps don't record a name.
+  const byOthers = data.filter((e) => e.step === "review" && e.proposal_id && e.actor_id !== member.id);
+  const { data: reviews } = byOthers.length === 0 ? { data: [] } : await supabase.from("reviews").select("proposal_id, actor_id, actor_email, created_at")
+    .in("proposal_id", [...new Set(byOthers.map((e) => e.proposal_id!))]).in("created_at", byOthers.map((e) => e.created_at));
+  const who = (e: Row) => !e.actor_id ? "" : e.actor_id === member.id ? "by you"
+    : `by ${reviews?.find((r) => r.proposal_id === e.proposal_id && r.actor_id === e.actor_id && r.created_at === e.created_at)?.actor_email || "a colleague"}`;
+
   const now = new Date();
   const days = Map.groupBy(data, (e) => dayName(e.created_at, now));
   const company = one && data[0]?.proposals?.company_name;
@@ -65,7 +72,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Sea
                       <div>
                         <p>{label && <span className="visually-hidden">{label}: </span>}{e.message}</p>
                         <p className="note">{e.proposal_id && <Link href={`/proposals/${e.proposal_id}/proposal`}>{e.proposals?.company_name || "Company not entered"}<LinkPending /></Link>}
-                          {[e.actor_id === member.id && "by you", tone && `reference ${e.id}`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</p>
+                          {[who(e), tone && `reference ${e.id}`].filter(Boolean).map((t) => <span key={String(t)}>{t}</span>)}</p>
                       </div>
                     </li>
                   );

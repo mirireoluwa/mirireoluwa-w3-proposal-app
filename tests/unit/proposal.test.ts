@@ -76,6 +76,13 @@ describe("reviewing a proposal", () => {
     expect(review({ introduction: "2 pilots went well.", recommended_approach: "We start soon." }, words).mustFix).toEqual([]);
     expect(review({ introduction: "3 pilots went well.", recommended_approach: "We start soon." }, words).mustFix).toHaveLength(1);
   });
+  it.each(["More details will be communicated.", "Further information to follow.", "The dates will be shared later.", "Start date: TBC."])("points out a line that says nothing: %s", (line) => {
+    const { mustFix, lookAt } = review({ introduction: `Thank you. ${line}` });
+    expect(mustFix).toEqual([]);
+    expect(lookAt).toEqual([expect.objectContaining({ section: "introduction", kind: "look", message: expect.stringContaining("open question") })]);
+  });
+  it.each(["Appointment details will be shared with patients by text.", "The report will be shared every week.", "[To confirm: start date, to be decided]"])("leaves a line that says something alone: %s", (line) =>
+    expect(review({ introduction: line }).lookAt).toEqual([]));
   it("says which notes changed since the draft", () => {
     const result = review({}, { basedOn: { ...intake, project_scope: "Old", client_email: "old@client.example", material_ids: [] } });
     expect(result.lookAt[0].message).toBe("Changed since this draft was written: Project scope, Supporting material.");

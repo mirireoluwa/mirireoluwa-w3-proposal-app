@@ -95,6 +95,14 @@ const NAMES: Record<Claim["kind"], string> = {
   money: "amount", percent: "percentage", date: "date", duration: "length of time", number: "number", link: "address", promise: "promise",
 };
 
+/** "More details will be communicated", "to be shared later" and other lines that stand where a fact should be. */
+const LATER = String.raw`(?:communicat|shar|provid|confirm|advis|discuss|finali[sz]|determin|announc|decid|agre)ed`;
+const SAYS_NOTHING = new RegExp([
+  String.raw`\b(?:more|further|additional|full|other)\s+(?:details?|information|info|updates?)\s+(?:will|to|can|shall)\s+(?:be\s+)?(?:follow|come|${LATER})\b`,
+  String.raw`\b(?:to|will|shall)\s+be\s+${LATER}\s+(?:later|soon|shortly|in due course|at a later (?:date|stage|time))\b`,
+  String.raw`\b(?:TB[ACD]|to be (?:confirmed|determined|advised|decided|announced))\b`,
+].join("|"), "gi");
+
 export function reviewProposal(input: { sections: Sections; facts: Fact[]; intake: Intake; materials: Material[]; basedOn: Inputs }): Review {
   const { sections, facts, intake, materials, basedOn } = input;
   const mustFix: Issue[] = [];
@@ -134,6 +142,13 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
     for (const { text, sample } of thinEvidence(sections[key], sources)) {
       if (sample) mustFix.push({ section: key, kind: "figure", message: `“${text}” rests on only ${sample.toLowerCase()}. Say so beside it, or take it out.` });
       else lookAt.push({ section: key, kind: "look", message: `Your material doesn't say what “${text}” was measured on. Ask before you rely on it.` });
+    }
+  }
+
+  // A gap can also be covered up with a line that says nothing. The client would notice, so the reviewer should too.
+  for (const { key } of SECTIONS) {
+    for (const line of new Set(sections[key].replace(TO_CONFIRM, "").match(SAYS_NOTHING) ?? [])) {
+      lookAt.push({ section: key, kind: "look", message: `“${line.trim()}” leaves the client with an open question. Say what you know, or take it out.` });
     }
   }
 

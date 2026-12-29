@@ -70,6 +70,17 @@ test("a colleague asks for changes, then approves the new version", async ({ pag
   await expect(panel(boss, "Approved")).toContainText("By you");
   await page.reload();
   await expect(panel(page, "Approved")).toContainText("By approver@test.local");
+
+  // Activity names whoever decided, and tells each person which steps were their own.
+  const id = page.url().match(/proposals\/([0-9a-f-]{36})/)![1];
+  await page.goto(`/proposals/activity?proposal=${id}`);
+  const step = (who: Page, text: RegExp) => who.locator(".log li").filter({ hasText: text }).first();
+  await expect(step(page, /approved/)).toContainText("by approver@test.local");
+  await expect(step(page, /Changes requested/)).toContainText("by approver@test.local");
+  await expect(step(page, /submitted for review/)).toContainText("by you");
+  await boss.goto(`/proposals/activity?proposal=${id}`);
+  await expect(step(boss, /approved/)).toContainText("by you");
+  await expect(step(boss, /submitted for review/)).toContainText("by sales@test.local");
 });
 
 test("changing an approved proposal cancels the approval, after asking once", async ({ page, browser }) => {

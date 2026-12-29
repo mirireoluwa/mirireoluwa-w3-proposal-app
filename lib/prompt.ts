@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkIntake, FIELDS, type FieldKey, type Intake } from "./intake";
+import { checkIntake, FIELDS, isRealDate, type FieldKey, type Intake } from "./intake";
 import { SECTIONS, type Material, type SectionKey, type Sections } from "./proposal";
 
 /** Claude writes every section except Next steps, which is fixed wording. */
@@ -19,7 +19,7 @@ export const DraftSchema = z.object({
   timeline: z.string().describe("The timeline from the notes, and what the client will have at the end of it"),
   pricing: z.string().describe("The price from the notes"),
   facts_from_material: z.array(fact).describe("Every fact taken from the supporting material. Empty if there is no material"),
-  questions_for_client: z.array(z.string()).describe("Up to four short questions, most important first: contradictions, then anything that could change the scope or price. Leave out known_gaps, which the app asks about itself"),
+  questions_for_client: z.array(z.string()).describe("Up to four short questions, most important first: contradictions, then anything that could change the scope or price. Only ask what the client knows. Our own price, and what it covers, is for the salesperson to settle. Leave out known_gaps, which the app asks about itself"),
 });
 export const RewriteSchema = z.object({ text: z.string().describe("The new text of the one section"), facts_from_material: z.array(fact) });
 
@@ -47,11 +47,17 @@ Writing
 - Use plain, specific sentences that name the client's own situation. Avoid sales language and filler.
 - Each section adds something new. Don't repeat a point that another section already makes.
 - For the approach, explain what comes first and why, using only the parts named in the notes. Don't add phases, meetings or tools the notes don't mention.
+- Write dates as in "21 December 2026".
 - Plain text only: no headings, bold or tables. Separate paragraphs with a blank line. Start list lines with "- ".
 - Keep each section under 150 words.
 - Don't write a title, greeting line, sign-off or next steps. The app adds those.`;
 
-const notesOf = (intake: Intake) => Object.fromEntries(FIELDS.filter((f) => f.key !== "client_email").map((f) => [f.label, intake[f.key].trim() || "Not given"]));
+/** The date as a person writes it. Claude copied "2026-12-21" straight into a proposal. */
+const longDay = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+const notesOf = (intake: Intake) => Object.fromEntries(FIELDS.filter((f) => f.key !== "client_email").map((f) => {
+  const value = intake[f.key].trim();
+  return [f.label, !value ? "Not given" : f.key === "date_of_call" && isRealDate(value) ? longDay(value) : value];
+}));
 
 /** JSON keeps the notes and material clearly separate from the instructions, whatever they contain. */
 export function buildRequest(input: {
@@ -66,7 +72,7 @@ export function buildRequest(input: {
   if (!rewrite) return JSON.stringify({ task: "Write the proposal sections.", ...common });
   const title = SECTIONS.find((s) => s.key === rewrite.section)!.title;
   return JSON.stringify({
-    task: `Rewrite only the "${title}" section. Keep it consistent with the rest of the current proposal.`,
+    task: `Rewrite only the "${title}" section. Keep it consistent with the rest of the current proposal, and don't bring in points another section already makes.`,
     // This one is typed by our own salesperson, so Claude follows it, but never past the rules on facts.
     salesperson_request: rewrite.instruction || "Make it clearer and more specific.",
     ...common,

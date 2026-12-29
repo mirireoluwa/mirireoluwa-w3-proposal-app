@@ -18,7 +18,7 @@ Tested on 29 December 2026 on the live app. Both models got the same notes and t
 **Where Sonnet fell short**
 - Wrote one date as 2026-12-21. Haiku wrote every date properly.
 - Repeated two points from another section in a rewrite.
-- Both models asked Medwell about our own price. Prompt v4 addresses all three.
+- Both models asked Medwell about our own price. Prompt v4 addresses all three. One Sonnet draft of Medwell on v4 no longer asks about our price (test 58).
 
 **Why Sonnet:** it costs about 1.2 cents more per draft, or about $1.25 for 100 drafts. Every needless gap stops a salesperson until they fix it by hand, which costs far more than a cent. Sonnet was also faster in all three cases.
 

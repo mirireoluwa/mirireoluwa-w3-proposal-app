@@ -2,7 +2,7 @@
 
 A salesperson enters call notes, Claude drafts the proposal, a second person approves it, and only the approved version can reach the client.
 
-**Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague, a private client page and a PDF. Email delivery comes next.
+**Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague, a private client page, a PDF, the email to the client, notifications, an activity log, and an email to an admin when something breaks.
 
 ## Run it
 1. `npm install`
@@ -22,7 +22,8 @@ A salesperson enters call notes, Claude drafts the proposal, a second person app
 | --- | --- |
 | `lib/intake.ts` | Intake fields and checks |
 | `lib/prompt.ts` | What Claude is told, and the form its answer must take |
-| `lib/claims.ts`, `lib/proposal.ts` | The check of Claude's text against the notes |
+| `lib/claims.ts`, `lib/evidence.ts`, `lib/proposal.ts` | The check of Claude's text against the notes, and of results against the evidence behind them |
+| `lib/alerts.ts` | The email to an admin when something breaks |
 | `app/proposals/` | List, form and the save action |
 | `supabase/migrations/` | Tables, access rules and database functions |
 | `docs/` | Explanations of each stage and the testing log |

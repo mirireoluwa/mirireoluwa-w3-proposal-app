@@ -23,6 +23,9 @@ export const mailSettings = () => ({
 /** Who this version may email: addresses with commas between them, or * for everyone. Nobody until it is set. */
 export const mailAllowed = () => need("MAIL_ALLOWED");
 
+/** The admin who hears about failures. Alerts stay off until this is set, and the app works without it. */
+export const alertTo = () => process.env.ALERT_EMAIL?.trim() || null;
+
 /** Dollars per million tokens. Adding a model here is what makes it allowed. */
 const PRICES = {
   "claude-sonnet-5-6": { input: 2, output: 10 },

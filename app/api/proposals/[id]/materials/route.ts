@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { report, sendAlerts } from "@/lib/alerts";
 import { answer, problem, refuse } from "@/lib/api";
 import { checkText, MaterialError, readFile } from "@/lib/extract";
 import { cleanText } from "@/lib/proposal";
@@ -24,6 +26,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (error) {
     if (error instanceof MaterialError) return answer(422, error.message);
     console.error("adding material failed", error);
+    after(async () => {
+      const supabase = await createClient();
+      await report(supabase, "material", "Supporting material couldn't be added.", error, id);
+      await sendAlerts(supabase);
+    });
     return answer(500, "The material couldn't be added. Try again.");
   }
 }

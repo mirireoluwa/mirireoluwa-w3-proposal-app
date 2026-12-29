@@ -3,6 +3,7 @@
  * No network and no Claude here. The same text always gives the same answer.
  */
 import { findClaims, supportFrom, type Claim } from "./claims";
+import { thinEvidence } from "./evidence";
 import { checkIntake, FIELDS, type FieldKey, type Intake } from "./intake";
 
 export const SECTIONS = [
@@ -124,6 +125,15 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
       } else if (key === "timeline" && claim.kind === "duration" && timeClaims.length > 0 && !timeNotes(claim)) {
         mustFix.push({ section: key, kind: "figure", message: `“${claim.text}” isn't in your Proposed timeline notes.` });
       }
+    }
+  }
+
+  // A figure can be real and still say more than its evidence does.
+  const sources = [...notes, ...materials.map((m) => m.body)];
+  for (const { key } of SECTIONS) {
+    for (const { text, sample } of thinEvidence(sections[key], sources)) {
+      if (sample) mustFix.push({ section: key, kind: "figure", message: `“${text}” rests on only ${sample.toLowerCase()}. Say so beside it, or take it out.` });
+      else lookAt.push({ section: key, kind: "look", message: `Your material doesn't say what “${text}” was measured on. Ask before you rely on it.` });
     }
   }
 

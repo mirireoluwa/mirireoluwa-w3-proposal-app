@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { clientEmail, mayEmail } from "@/lib/email";
+import { alertEmail, clientEmail, mayEmail } from "@/lib/email";
 
 const facts = { client_name: "Ada <b>Obi</b>", company_name: "Bright\r\nBcc: thief@evil.example", salesperson_name: "Tunde" };
 
@@ -28,4 +28,13 @@ it("only allows addresses on the list", () => {
   expect(mayEmail("ada@x.example.evil.example", list)).toBe(false);
   expect(mayEmail("bob@x.example", "")).toBe(false);
   expect(mayEmail("bob@x.example", "*")).toBe(true);
+});
+it("tells an admin what broke without naming a client or letting HTML through", () => {
+  const one = { id: 7, step: "drafting", message: "Claude <b>is</b> busy.\r\nBcc: x@evil.example", at: "2026-12-29T08:05:00Z", proposal_id: "p" };
+  const mail = alertEmail([one], "https://app.example");
+  expect(mail.subject).toBe("Proposal app: Claude <b>is</b> busy. Bcc: x@evil.example");
+  expect(mail.html).not.toContain("<b>is");
+  expect(mail.text).toContain("No. 7");
+  expect(mail.text).toContain("09:05 WAT");
+  expect(alertEmail([one, { ...one, id: 8 }], "x").subject).toBe("Proposal app: 2 problems");
 });

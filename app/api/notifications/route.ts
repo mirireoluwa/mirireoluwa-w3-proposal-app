@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { sendAlerts } from "@/lib/alerts";
 import { answer } from "@/lib/api";
 import { getMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
@@ -13,6 +15,7 @@ export async function GET() {
   // Every open app asks this once a minute, so it is also where a send that was cut off gets noticed.
   const settled = await supabase.rpc("settle_deliveries");
   if (settled.error) console.error("Settling unfinished emails failed", settled.error);
+  after(() => sendAlerts(supabase));              // the same minute covers those, and alerts that didn't leave the first time
   const list = () => supabase.from("notifications").select("id, kind, actor_email, created_at, read_at, proposal_id, proposals!inner(company_name)", { count: "exact" });
   const [newest, unread] = await Promise.all([list().order("id", { ascending: false }).limit(SHOWN), list().is("read_at", null).limit(1)]);
   const error = newest.error ?? unread.error;

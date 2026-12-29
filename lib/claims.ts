@@ -10,6 +10,7 @@ const CURRENCY: Record<string, string> = {
   "€": "EUR", eur: "EUR", euro: "EUR", euros: "EUR", "£": "GBP", gbp: "GBP", pound: "GBP", pounds: "GBP",
 };
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const WRITTEN_NUMBER = new RegExp(String.raw`\b(?:${WORDS.slice(2).join("|")})\b`, "g");
 const DAYS: Record<string, number> = { day: 1, week: 7, month: 30, quarter: 91, year: 365 };
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -97,6 +98,8 @@ export function supportFrom(texts: string[]): (claim: Claim) => boolean {
   for (const text of texts) {
     for (const c of findClaims(text)) known.add(`${c.kind}:${c.key}`);
     for (const m of text.matchAll(PATTERNS.number)) numbers.add(String(toNumber(m[0])));
+    // "Two depots" in the notes backs up "2 depots". Not "one", which is mostly just a word.
+    for (const m of text.toLowerCase().matchAll(WRITTEN_NUMBER)) numbers.add(String(countOf(m[0])));
   }
   return (c) => known.has(`${c.kind}:${c.key}`) || (c.kind === "number" && numbers.has(c.key));
 }

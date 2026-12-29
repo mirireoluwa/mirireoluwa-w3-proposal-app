@@ -1,6 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
+import { report, sendAlerts } from "@/lib/alerts";
 import { FIELDS, isRealDate, type Intake } from "@/lib/intake";
 import { createClient } from "@/lib/supabase";
 
@@ -51,6 +53,11 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
     return { ok: true, id: data.id, version: data.lock_version, twin };
   } catch (error) {
     console.error("saving intake failed", error);
+    after(async () => {
+      const supabase = await createClient();
+      await report(supabase, "intake", "The notes for a proposal couldn't be saved.", error, id);
+      await sendAlerts(supabase);
+    });
     return { ok: false, code: "failed" };
   }
 }

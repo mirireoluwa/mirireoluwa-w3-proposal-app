@@ -95,6 +95,25 @@ test("supporting material is used, and its quote is checked", async ({ page }) =
   await expect(page.getByRole("definition").filter({ hasText: "ops.txt" })).toBeVisible();
 });
 
+test("a result measured on two depots can't go to review until the proposal says so", async ({ page }) => {
+  await notes(page, "Thin Co");
+  await page.getByLabel("Upload a PDF or text file").setInputFiles({ name: "pilot.txt", mimeType: "text/plain", buffer: Buffer.from("In a test at two depots, replies were 90% faster.") });
+  await expect(page.getByRole("button", { name: "Remove pilot.txt" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue to the proposal" }).click();
+  await page.getByRole("button", { name: "Write the draft" }).click();
+  await expect(page.getByRole("heading", { name: "Matches your notes" })).toBeVisible();
+  const change = async (text: string) => {
+    await page.getByRole("button", { name: "Edit Introduction" }).click();
+    await page.getByRole("textbox", { name: "Introduction" }).fill(text);
+    await page.getByRole("button", { name: "Save" }).click();
+  };
+  await change("Your replies will be 90% faster.");
+  await expect(section(page, "Introduction")).toContainText("“90%” rests on only two depots. Say so beside it, or take it out.");
+  await expect(page.getByRole("button", { name: "Submit for review" })).toBeHidden();
+  await change("In an early test at 2 depots, replies were 90% faster.");
+  await expect(page.getByRole("heading", { name: "Matches your notes" })).toBeVisible();
+});
+
 test("a made-up quote is caught", async ({ page }) => {
   await notes(page, "Misquotes Co");
   await page.getByText("Paste text instead").click();

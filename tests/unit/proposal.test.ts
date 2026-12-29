@@ -66,6 +66,16 @@ describe("reviewing a proposal", () => {
     expect(result.mustFix).toEqual([]);
     expect(result.lookAt[0].message).toContain("guarantee");
   });
+  it("holds back a result measured on two projects until the proposal says so", () => {
+    const thin = { materials: [{ ...material, body: "In two projects, replies were 90% faster." }] };
+    expect(review({ introduction: "Replies get 90% faster.", recommended_approach: "We start in Ibadan." }, thin).mustFix.map((i) => i.message)).toEqual(["“90%” rests on only two projects. Say so beside it, or take it out."]);
+    expect(review({ introduction: "In two projects, an early sign, replies were 90% faster.", recommended_approach: "We start in Ibadan." }, thin).mustFix).toEqual([]);
+  });
+  it("accepts 2 for two, but not 3", () => {
+    const words = { materials: [{ ...material, body: "Two pilots went well." }] };
+    expect(review({ introduction: "2 pilots went well.", recommended_approach: "We start soon." }, words).mustFix).toEqual([]);
+    expect(review({ introduction: "3 pilots went well.", recommended_approach: "We start soon." }, words).mustFix).toHaveLength(1);
+  });
   it("says which notes changed since the draft", () => {
     const result = review({}, { basedOn: { ...intake, project_scope: "Old", client_email: "old@client.example", material_ids: [] } });
     expect(result.lookAt[0].message).toBe("Changed since this draft was written: Project scope, Supporting material.");

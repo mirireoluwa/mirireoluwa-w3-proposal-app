@@ -1,6 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
+import { report, sendAlerts } from "@/lib/alerts";
 import { problem } from "@/lib/api";
 import { clientEmail, mayEmail } from "@/lib/email";
 import { appUrl, mailAllowed, mailSettings, SetupError } from "@/lib/env";
@@ -15,6 +17,14 @@ type Result = { ok: true } | { ok: false; message: string };
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadProposal>>>;
 type Extra = { messages?: Record<string, string>; check?: (proposal: Loaded) => string | Record<string, unknown> | Promise<string | Record<string, unknown>> };
 const Id = z.uuid();
+
+const STEP = { save_section: "editing", restore_version: "editing", remove_material: "material", create_share: "client_link", close_share: "client_link", resolve_delivery: "delivery" } as const;
+/** Puts a problem in Activity and emails the admin, once the person has their answer. */
+const tell = (step: Parameters<typeof report>[1], message: string, error: unknown, id: string) => after(async () => {
+  const supabase = await createClient();
+  await report(supabase, step, message, error, id);
+  await sendAlerts(supabase);
+});
 
 /** `messages` replaces the usual wording for some answers. `check` runs first and can refuse, or add what it checked. */
 async function run(name: string, args: Record<string, unknown>, { messages = {}, check }: Extra = {}): Promise<Result> {
@@ -38,6 +48,7 @@ async function run(name: string, args: Record<string, unknown>, { messages = {},
     return { ok: true };
   } catch (error) {
     console.error(`${name} failed`, error);
+    tell(STEP[name as keyof typeof STEP] ?? "review", "A change to a proposal couldn't be saved.", error, String(args.p_proposal_id));
     return { ok: false, message: "That wasn't saved. Try again." };
   }
 }
@@ -96,6 +107,7 @@ async function clientReady({ row, version }: Loaded): Promise<string | Record<st
     await renderPdf(view);
   } catch (error) {
     console.error("The PDF check failed", error);
+    tell("client_link", "The PDF of an approved proposal couldn't be made.", error, row.id);
     return problem("bad_pdf");
   }
   return {};
@@ -134,10 +146,12 @@ export async function sendToClient(id: string, fingerprint: string): Promise<Res
     const answer = { p_delivery_id: claim.delivery_id, p_outcome: result.outcome, p_reason: result.reason, p_detail: result.detail ?? null };
     const saved = await supabase.rpc("finish_delivery", answer);
     if (saved.error && (await supabase.rpc("finish_delivery", answer)).error) throw saved.error;
+    if (result.outcome !== "sent") after(() => sendAlerts(supabase));
     revalidatePath("/proposals", "layout");
     return { ok: true };                          // sent or not, the page now says which
   } catch (error) {
     console.error("sendToClient failed", error);
+    tell("delivery", claimed ? "An email may have gone out, but the app couldn't record it." : error instanceof SetupError ? `Email isn't set up. ${error.message}` : "An email to a client couldn't be started.", error, id);
     if (claimed) {
       revalidatePath("/proposals", "layout");
       return { ok: false, message: "The email may have gone out, but the app couldn't record it. Don't send it again yet. This page will ask you about it in two minutes." };

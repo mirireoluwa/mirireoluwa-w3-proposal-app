@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { z } from "zod";
+import { report, sendAlerts } from "@/lib/alerts";
 import { answer, problem, refuse } from "@/lib/api";
 import { askClaude, explain, type Failure, type Usage } from "@/lib/claude";
 import { claudeKey, claudeModel, type Model } from "@/lib/env";
@@ -22,12 +24,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { section, instruction } = body.data;
 
   const supabase = await createClient();
+  after(() => sendAlerts(supabase));              // once the person has their answer, so an alert never makes them wait
   let model: Model;
   try {
     model = claudeModel();
     claudeKey();                                  // a missing key fails here, before anything is claimed
   } catch (error) {
     console.error("claude setup", error);
+    await report(supabase, "drafting", explain(error).message, error, id);
     return answer(503, explain(error).message);
   }
 
@@ -37,17 +41,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
   if (startError) {
     console.error("start_ai_call", startError);
+    await report(supabase, "drafting", "A Claude request couldn't be started.", startError, id);
     return answer(500, "The request couldn't be started. Nothing was changed. Try again.");
   }
   if (!started.ok) return answer(409, problem(started.code));
 
-  /** 3. Record how it went. A failure here is the one case we can't log in the database, so it goes to the server log. */
+  /** 3. Record how it went. */
   const finish = async (result: { sections?: object; facts?: Fact[]; questions?: string[]; usage: Usage | null; failure?: Failure }) => {
     const { data, error } = await supabase.rpc("finish_ai_call", {
       p_call_id: started.call_id, p_sections: result.sections ?? null, p_facts: result.facts ?? [], p_questions: result.questions ?? [],
       p_usage: result.usage ?? {}, p_error_code: result.failure?.code ?? null, p_message: result.failure?.message ?? null, p_detail: result.failure?.detail ?? null,
     });
-    if (error) console.error("finish_ai_call", started.call_id, error);
+    if (error) {
+      console.error("finish_ai_call", started.call_id, error);
+      await report(supabase, "drafting", "The result of a Claude request couldn't be saved.", error, id);
+    }
     return error ? null : data;
   };
 

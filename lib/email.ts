@@ -68,6 +68,8 @@ export type Problem = { id: number; step: string; message: string; at: string; p
 
 /** Tells an admin what broke. It names no client, because it leaves the app: the details stay behind the sign-in. */
 export function alertEmail(problems: Problem[], app: string) {
+  // The app tells a salesperson to find an admin. The reader of this email is that admin.
+  problems = problems.map((p) => ({ ...p, message: oneLine(p.message.replace(/\s*(?:Ask|Tell) an admin\b[^.]*\./gi, "")) }));
   const [first] = problems;
   const count = `${problems.length} problems`;
   const title = problems.length === 1 ? oneLine(first.message) : `${count} in the proposal app`;

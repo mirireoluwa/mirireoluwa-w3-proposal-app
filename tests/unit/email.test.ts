@@ -38,3 +38,8 @@ it("tells an admin what broke without naming a client or letting HTML through", 
   expect(mail.text).toContain("09:05 WAT");
   expect(alertEmail([one, { ...one, id: 8 }], "x").subject).toBe("Proposal app: 2 problems");
 });
+it("doesn't tell the admin to ask an admin", () => {
+  const mail = alertEmail([{ id: 1, step: "drafting", message: "The Claude API key was rejected. Ask an admin to check it.", at: "2026-12-29T08:05:00Z", proposal_id: null }], "x");
+  expect(mail.subject).toBe("Proposal app: The Claude API key was rejected.");
+  expect(mail.text).not.toContain("Ask an admin");
+});

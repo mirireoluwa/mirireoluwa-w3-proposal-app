@@ -4,6 +4,14 @@ A salesperson enters call notes, Claude drafts the proposal, a second person app
 
 **Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague, a private client page, a PDF, the email to the client, notifications, an activity log, and an email to an admin when something breaks.
 
+## Try it
+Open **https://mirireoluwa-w3-proposal-app.netlify.app** with the demo sign-ins, which are shared privately with the graders. All clients in it are made up.
+
+1. As the salesperson, press **New proposal**, fill in the notes and press **Write the draft**.
+2. Fix what the panel lists, then submit it for review.
+3. As the approver, open it from the bell or the list and approve it. Nobody can approve their own.
+4. As the salesperson again, open the client's private link or download the PDF. Emails go only to addresses on an allowed list.
+
 ## Run it
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in. `.env.local` is never committed.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ManageButtons } from "@/components/manage-buttons";
 import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
 import { settleIfStuck } from "@/lib/delivery";
@@ -81,14 +82,13 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`];
   return (
     <>
-      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} outcome={row.outcome as Outcome | null} /></ProposalHead>
+      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} outcome={row.outcome as Outcome | null} />{team.manage && <ManageButtons id={id} {...team.manage} />}</ProposalHead>
       <ProposalEditor
         // A new decision or a new submission starts with a clean screen.
         key={`${status}:${steps[0]?.id ?? 0}`}
         id={id}
         status={status}
         mine={mine}
-        manage={team.manage}
         colleague={team.colleague}
         answer={{ said: row.outcome as Outcome | null, note: row.outcome_note, canRecord: Boolean(team.manage) }}
         canEdit={mine && ["draft", "changes_requested"].includes(status)}

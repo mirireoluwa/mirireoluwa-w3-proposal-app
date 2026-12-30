@@ -56,7 +56,7 @@ async function send(page: Page) {
   await button(page, "Send email").click();
 }
 
-const manage = (page: Page) => page.getByRole("region", { name: "Manage" });
+const modal = (page: Page) => page.getByRole("dialog", { name: /^(Hand to a colleague|Delete this proposal\?)$/ });
 
 test("the list sorts by every column, and keeps the order while searching and paging", async ({ page }) => {
   await signIn(page, "admin");
@@ -93,10 +93,10 @@ test("the list sorts by every column, and keeps the order while searching and pa
 test("a proposal is handed to a colleague, who is told and can carry on", async ({ page, browser }) => {
   const company = `Handover ${Date.now()}`;
   await draft(page, company, `h${Date.now()}@client.example`);
-  await manage(page).getByRole("button", { name: "Hand to a colleague" }).click();
+  await button(page, "Hand to a colleague").click();
   await expect(button(page, "Hand over")).toBeDisabled();
   await page.getByLabel("Who takes over?").selectOption("sales2@test.local");
-  await expect(manage(page)).toContainText("The client still sees Tunde Bello's name");
+  await expect(modal(page)).toContainText("The client still sees Tunde Bello's name");
   const url = page.url();
   await button(page, "Hand over").click();
   await expect(page).toHaveURL(/\/proposals$/);
@@ -131,7 +131,7 @@ test("the client's answer is recorded, shown in the list, and can be undone", as
   const boss = await approved(page, browser, company);
   await send(page);
   await expect(bar(page, "Sent")).toBeVisible();
-  await expect(manage(page).getByRole("button", { name: "Delete" })).toHaveCount(0);     // a client has it
+  await expect(button(page, "Delete")).toHaveCount(0);     // a client has it
   await button(page, "Client said no").click();
   await page.getByLabel("Why? (optional)").fill("Budget moved to next year.");
   await button(page, "Save").click();
@@ -151,9 +151,15 @@ test("a draft is deleted only after a second click, and is gone for good", async
   const company = `Delete ${Date.now()}`;
   await draft(page, company, `d${Date.now()}@client.example`);
   const url = page.url();
-  await manage(page).getByRole("button", { name: "Delete" }).click();
+  await button(page, "Delete").click();
+  await expect(button(page, "Keep it")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(modal(page)).toHaveCount(0);
+  await expect(button(page, "Delete")).toBeFocused();
+  await button(page, "Delete").click();
   await button(page, "Keep it").click();
-  await manage(page).getByRole("button", { name: "Delete" }).click();
+  await expect(modal(page)).toHaveCount(0);
+  await button(page, "Delete").click();
   await button(page, "Delete for good").click();
   await expect(page).toHaveURL(/\/proposals$/);
   await expect(page.getByText(company)).toHaveCount(0);

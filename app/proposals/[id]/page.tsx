@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ManagePanel } from "@/components/manage-panel";
+import { ManageButtons } from "@/components/manage-buttons";
 import { ProposalHead } from "@/components/proposal-head";
 import { StatusLabel } from "@/components/status-label";
 import { FIELDS, toIntake } from "@/lib/intake";
@@ -26,15 +26,15 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   const intake = toIntake(data);
   const status = data.status as Status;
   const [materials, team] = await Promise.all([loadMaterials(supabase, id), loadTeam(supabase, data, member)]);
-  const manage = team.manage && <ManagePanel id={id} {...team.manage} />;
+  const manage = team.manage && <ManageButtons id={id} {...team.manage} />;
   if (data.owner_id === member.id && ["draft", "changes_requested"].includes(status)) {
     return <IntakeForm key={data.id} clientKey={data.client_key} id={data.id} version={data.lock_version} initial={intake}
-      materials={materials} twin={team.colleague ? { colleague: team.colleague } : null}>{manage}</IntakeForm>;
+      materials={materials} twin={team.colleague ? { colleague: team.colleague } : null} actions={manage} />;
   }
 
   return (
     <>
-      <ProposalHead intake={intake} about="Notes from the client call" id={id} current="notes"><StatusLabel status={status} outcome={data.outcome as Outcome | null} /></ProposalHead>
+      <ProposalHead intake={intake} about="Notes from the client call" id={id} current="notes"><StatusLabel status={status} outcome={data.outcome as Outcome | null} />{manage}</ProposalHead>
       <div className="content"><dl className="panel facts">
         {FIELDS.map((f) => (
           <div key={f.key}><dt>{f.label}</dt><dd>{intake[f.key] || "Not given"}</dd></div>
@@ -46,7 +46,6 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
           <ul className="rows">{materials.map((m) => <li key={m.id} className="material"><details><summary>{m.name}</summary><p className="material-text" tabIndex={0}>{m.body}</p></details></li>)}</ul>
         </section>
       )}
-      {manage}
       </div>
     </>
   );

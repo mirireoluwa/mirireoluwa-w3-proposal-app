@@ -44,6 +44,18 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 [data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + var(--space-075)); left: 50%; z-index: 1; padding: var(--space-025) var(--space-100); border-radius: var(--radius-small); background: var(--color-surface-dark); color: var(--color-text-on-dark); font-size: var(--font-size-fine); line-height: var(--line-height-fine); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateX(-50%); transition: opacity var(--duration-fast) var(--ease-standard); }
 [data-tip]:focus-visible::after { opacity: 1; }
 @media (hover: hover) { [data-tip]:hover::after { opacity: 1; } }
+/* Handing over and deleting, in the header. Icons alone until there is room for the words */
+@media (max-width: 79.99rem) {
+  .button.manage { width: var(--size-control-compact); padding: 0; }
+  .button.manage > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.modal { font-size: var(--font-size-body); line-height: var(--line-height-body); width: min(28rem, 100vw - 2 * var(--layout-margin)); max-height: calc(100dvh - 2 * var(--layout-margin)); margin: auto; padding: 0; overflow-y: auto; border: 0; border-radius: var(--radius-xlarge); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-overlay); overflow-wrap: anywhere; }
+.modal > .stack { padding: var(--space-300); }
+.modal h2 { font-size: var(--font-size-h3); line-height: var(--line-height-h3); font-weight: var(--font-weight-regular); }
+.modal .actions { justify-content: end; padding-top: var(--space-100); }
+.modal::backdrop { background: color-mix(in srgb, var(--color-surface-dark) 60%, transparent); }
+.modal[open] { animation: rise var(--duration-fast) var(--ease-out); }
+.modal[open]::backdrop { animation: appear var(--duration-fast) var(--ease-out); }
 .button:disabled, .button.ghost:disabled { border-color: var(--color-border); background: var(--color-surface-sunken); color: var(--color-text-subtle); cursor: default; }
 
 .skip { position: fixed; left: var(--space-100); top: var(--space-100); z-index: 10; padding: var(--space-150) var(--space-200); background: var(--color-surface); border-radius: var(--radius-medium); transform: translateY(-200%); }
@@ -154,6 +166,11 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 .topbar .crumb { overflow-wrap: anywhere; }
 .topbar-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-100) var(--space-200); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 /* Room for the bell */
+@media (max-width: 40rem) {
+  .topbar-side:has(> .manage) { flex: 1 1 0; flex-wrap: nowrap; justify-content: end; gap: var(--space-100); }
+  .topbar-side > .manage { flex: none; }
+  .topbar-side > .badge { justify-self: auto; min-width: 0; }
+}
 @media (min-width: 64rem) { .topbar-title::after { content: ""; flex: none; width: var(--size-control); } }
 @media (max-width: 47.99rem) { .updated { display: none; } }
 .topbar-views { position: sticky; top: 0; z-index: 2; display: flex; padding: var(--space-100) var(--layout-margin); background: var(--color-surface-sunken); overflow-x: auto; scrollbar-width: none; }
@@ -433,9 +450,6 @@ mark.wrong { background: var(--color-wrong); }
 /* The page and the panels beside it. They follow you down the page on large screens */
 .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--layout-gap); }
 .split-main { min-width: 0; }
-.manage { display: grid; justify-items: start; gap: var(--space-150); }
-.manage h2 { font-size: var(--font-size-h3); line-height: var(--line-height-h3); font-weight: var(--font-weight-regular); }
-.manage > .stack { width: 100%; }
 .split-main:not(.panel) { display: grid; gap: var(--layout-gap); }
 .aside { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--layout-gap); overflow-wrap: anywhere; }
 .aside .panel { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-150); padding: var(--space-250); }

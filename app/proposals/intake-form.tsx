@@ -30,7 +30,7 @@ const INPUTS: Partial<Record<FieldKey, { type: string; autoComplete?: string }>>
   salesperson_name: { type: "text", autoComplete: "name" },
 };
 
-export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake; materials: Material[]; twin?: Twin | null; children?: React.ReactNode }) {
+export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake; materials: Material[]; twin?: Twin | null; actions?: React.ReactNode }) {
   const [fields, setFields] = useState(props.initial);
   const [touched, setTouched] = useState<Set<FieldKey>>(new Set());
   const [save, setSave] = useState<SaveState>(props.id ? "saved" : "idle");
@@ -114,7 +114,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
   return (
     <>
       <ProposalHead intake={fields} about={fields.client_name.trim() ? `Notes from the call with ${fields.client_name.trim()}` : "Start with what the client told you"}
-        id={savedId} current="notes"><SaveLabel state={save} retry={flush} /></ProposalHead>
+        id={savedId} current="notes"><SaveLabel state={save} retry={flush} />{props.actions}</ProposalHead>
       <div className="content">
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
       {twin && (
@@ -157,7 +157,6 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
           ))}
         </form>
         <Materials id={savedId} items={props.materials} />
-        {props.children}
         </div>
         <NotesGuide fields={fields} />
       </div>

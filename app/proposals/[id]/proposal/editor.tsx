@@ -6,7 +6,6 @@ import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
-import { ManagePanel } from "@/components/manage-panel";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
 import type { Outcome, Status } from "@/lib/status";
@@ -26,8 +25,6 @@ type Props = {
   mail: { to: string; subject: string; html: string; fingerprint: string } | null;
   /** The last email that was sent, or tried. */
   delivery: { to: string; reason: string; when: string } | null;
-  /** Handing over and deleting, for whoever may do that. */
-  manage: Omit<React.ComponentProps<typeof ManagePanel>, "id"> | null;
   /** Someone else on the team with a proposal for the same client. */
   colleague: string | null;
   /** What the client said once they had it. */
@@ -44,7 +41,7 @@ const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery, manage, colleague, answer }: Props) {
+export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery, colleague, answer }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -152,7 +149,6 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
               : <><p>Some notes are still missing.</p><Link className="button" href={`/proposals/${id}`}>Finish the notes</Link></>}
           </div>
         )}
-        {manage && <ManagePanel id={id} {...manage} />}
       </div>
     );
   }
@@ -331,7 +327,6 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
             </div>
           ) : <button className="button ghost small" disabled={busy || !ready} onClick={() => setConfirming(true)}><Icon name="sparkles" />Write the whole draft again</button>)}
         </section>
-        {manage && <ManagePanel id={id} {...manage} />}
       </aside>
       </div>
 

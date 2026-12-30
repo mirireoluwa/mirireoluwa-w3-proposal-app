@@ -311,6 +311,10 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-075); }
 .field label { font-weight: var(--font-weight-medium); }
 .field input, .field textarea, .field select { width: 100%; min-height: var(--size-control); padding: var(--space-100) var(--space-150); border: var(--border-width) solid var(--color-border-control); border-radius: var(--radius-medium); background: var(--color-surface); }
+/* The browser draws its own arrow at its own distance, so the app's icon takes its place. The visible arrow, not its empty margin, is as far from the edge as the words */
+.select { position: relative; display: block; }
+.select select { appearance: none; padding-right: var(--space-500); text-overflow: ellipsis; cursor: pointer; }
+.select > .icon { position: absolute; right: calc(var(--space-150) - var(--space-025)); top: 50%; transform: translateY(-50%); pointer-events: none; }
 .field textarea { resize: vertical; field-sizing: content; }
 .field [aria-invalid="true"] { border-color: var(--color-danger); }
 .field-hint, .field-error, .form-error { font-size: var(--font-size-compact); line-height: var(--line-height-compact); color: var(--color-text-subtle); }

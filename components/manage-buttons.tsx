@@ -47,10 +47,13 @@ export function ManageButtons({ id, mine, name, colleagues, canDelete, sent }: {
               <>
                 <div className="field">
                   <label htmlFor="colleague">Who takes over?</label>
-                  <select id="colleague" autoFocus value={to} disabled={busy} onChange={(e) => setTo(e.target.value)}>
-                    <option value="">Choose a colleague</option>
-                    {colleagues.map((c) => <option key={c.id} value={c.id}>{c.email}</option>)}
-                  </select>
+                  <span className="select">
+                    <select id="colleague" autoFocus value={to} disabled={busy} onChange={(e) => setTo(e.target.value)}>
+                      <option value="">Choose a colleague</option>
+                      {colleagues.map((c) => <option key={c.id} value={c.id}>{c.email}</option>)}
+                    </select>
+                    <Icon name="down" />
+                  </span>
                 </div>
                 <p className="note">{mine ? "You won't see it any more. " : ""}{name ? `The client still sees ${name}'s name until the notes are changed.` : ""}</p>
                 <div className="actions">

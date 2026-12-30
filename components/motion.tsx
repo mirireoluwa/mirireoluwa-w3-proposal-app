@@ -1,6 +1,7 @@
 "use client";
 import { useLinkStatus } from "next/link";
 import { useFormStatus } from "react-dom";
+import { Icon, type IconName } from "./icon";
 
 /** The turning ring for buttons and short waits. Always sits beside words that say what is happening. */
 export function Spinner() {
@@ -14,9 +15,9 @@ export function LinkPending() {
 }
 
 /** Inside a <form>: a button that shows its own progress. */
-export function FormButton({ label, busy, className }: { label: string; busy: string; className: string }) {
+export function FormButton({ label, busy, className, icon }: { label: string; busy: string; className: string; icon?: IconName }) {
   const { pending } = useFormStatus();
-  return <button className={className} disabled={pending}>{pending && <Spinner />}{pending ? busy : label}</button>;
+  return <button className={className} disabled={pending}>{pending ? <Spinner /> : icon && <Icon name={icon} />}{pending ? busy : label}</button>;
 }
 
 /** A tick that draws itself. */

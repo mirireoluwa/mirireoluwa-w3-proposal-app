@@ -67,11 +67,24 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 .logo { display: grid; place-items: center; flex: none; width: 2.125rem; height: 2.125rem; border-radius: var(--radius-large); background: var(--color-mint); color: var(--color-text); font-family: var(--font-family-heading); font-weight: var(--font-weight-bold); }
 .side-brand, .sign-in-name { align-items: center; gap: var(--space-150); text-decoration: none; }
 .side-brand b, .sign-in-name b { display: block; font-size: var(--font-size-body); line-height: var(--line-height-compact); font-weight: var(--font-weight-medium); }
-.side-brand small, .sign-in-name small, .side-foot small { display: block; font: var(--font-size-fine) / var(--line-height-fine) var(--font-family-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-on-dark-subtle); }
+.side-brand small, .sign-in-name small { display: block; font: var(--font-size-fine) / var(--line-height-fine) var(--font-family-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-on-dark-subtle); }
 .side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-100); margin: var(--space-150) var(--layout-margin) 0; padding: var(--space-050) var(--space-150); border-radius: var(--radius-large); background: var(--color-surface-dark); color: var(--color-text-on-dark); }
 .side :focus-visible { outline-color: var(--color-mint); }
 .side .eyebrow { color: var(--color-text-on-dark-subtle); }
-.side nav .eyebrow, .side-foot p { display: none; }
+.side nav .eyebrow, .side-foot { display: none; }
+/* Who is signed in, and the way out */
+.account { display: flex; align-items: center; gap: var(--space-150); }
+.account > span:last-child { min-width: 0; }
+.account b, .account small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account b { font-size: var(--font-size-compact); line-height: var(--line-height-compact); font-weight: var(--font-weight-medium); }
+.account small { font-size: var(--font-size-fine); line-height: var(--line-height-fine); color: var(--color-text-on-dark-subtle); }
+.account-tile { display: grid; place-items: center; flex: none; width: 2.125rem; height: 2.125rem; border-radius: var(--radius-large); background: var(--tone); color: var(--color-text); font-family: var(--font-family-heading); font-weight: var(--font-weight-bold); }
+.sign-out { display: flex; align-items: center; gap: var(--space-150); width: 100%; min-height: 2.75rem; padding: 0 var(--space-150); border: 0; border-radius: var(--radius-medium); background: none; color: var(--color-text-on-dark-subtle); font-weight: var(--font-weight-medium); cursor: pointer; transition: color var(--duration-fast); }
+.sign-out:hover, .sign-out:disabled { background: var(--color-surface-dark-raised); color: var(--color-text-on-dark); }
+.account-open { display: grid; place-items: center; width: var(--size-control); height: var(--size-control); margin-left: auto; margin-right: calc(var(--size-control) + var(--space-050)); padding: 0; border: 0; border-radius: var(--radius-medium); background: none; cursor: pointer; }
+.account-menu { inset: calc(var(--space-150) + var(--size-control) + var(--space-150)) var(--layout-margin) auto auto; width: min(18rem, 100vw - 2 * var(--layout-margin)); margin: 0; padding: var(--space-150); border: 0; border-radius: var(--radius-xlarge); background: var(--color-surface-dark); color: var(--color-text-on-dark); box-shadow: var(--shadow-overlay); }
+.account-menu:popover-open { animation: rise var(--duration-fast) var(--ease-out); }
+.account-menu .account { padding: var(--space-050) var(--space-100) var(--space-150); }
 .side-brand { display: flex; }
 .side nav { display: flex; }
 @media (max-width: 26rem) { .side-brand > span:last-child { display: none; } }
@@ -90,7 +103,6 @@ a { color: inherit; text-underline-offset: var(--space-025); }
   .topbar-side > .button[href^="/proposals/new"] { display: none; }
   .side-brand small { display: none; }
   .side-brand { min-width: var(--size-control); min-height: var(--size-control); }
-  .side-foot { margin-right: calc(var(--size-control) + var(--space-050)); }
 }
 @media (min-width: 64rem) {
   .shell { display: grid; grid-template-columns: min(var(--layout-side), 25vw) minmax(0, 1fr); }
@@ -101,10 +113,9 @@ a { color: inherit; text-underline-offset: var(--space-025); }
   .side nav > a { gap: var(--space-150); min-height: 2.75rem; padding-inline: var(--space-150); border-radius: var(--radius-medium); }
   .side nav > a:hover { background: var(--color-surface-dark-raised); }
   .side nav > a[aria-current] { background: var(--color-surface); color: var(--color-text); }
-  .side-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-100); margin-top: auto; padding: var(--space-200) var(--space-100) 0; border-top: var(--border-width) solid var(--color-line-on-dark); }
-  .side-foot p { display: block; flex: 1 1 6rem; min-width: 0; }
-  .side-foot b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: var(--font-size-compact); line-height: var(--line-height-compact); font-weight: var(--font-weight-medium); white-space: nowrap; }
-  .side-foot small { color: var(--color-mint); }
+  .account-open, .account-menu { display: none; }
+  .side-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-150); margin-top: auto; padding-top: var(--space-200); border-top: var(--border-width) solid var(--color-line-on-dark); }
+  .side-foot .account { padding-inline: var(--space-100); }
 }
 /* Notifications: a bell at the top right, a panel that hangs from it, and a pop-up for what just arrived.
    On small screens the bell sits in the black header. */

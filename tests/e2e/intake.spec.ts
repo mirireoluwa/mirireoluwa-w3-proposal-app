@@ -327,3 +327,26 @@ test("the dashboard numbers match the list, and every action is a real button", 
     await expect(control).toHaveCSS("text-decoration-line", "none");
   }
 });
+
+test("the sidebar says who is signed in, and signs them out", async ({ page }) => {
+  await signIn(page, "sales");
+  await expect(page.locator(".side-foot")).toContainText("Salesperson");
+  await expect(page.locator(".side-foot")).toContainText("sales@test.local");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto("/proposals");
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test("on a phone, the account sits behind a tile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await signIn(page, "sales");
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Your account" }).click();
+  await expect(page.getByText("sales@test.local").filter({ visible: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Your account" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+});

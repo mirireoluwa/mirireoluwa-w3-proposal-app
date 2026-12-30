@@ -110,7 +110,7 @@ a { color: inherit; text-underline-offset: var(--space-025); }
    On small screens the bell sits in the black header. */
 .shell { position: relative; }
 .bell { position: absolute; top: calc(var(--space-150) + var(--space-050)); right: calc(var(--layout-margin) + var(--space-050)); z-index: 3; display: grid; place-items: center; width: var(--size-control); height: var(--size-control); padding: 0; border: 0; border-radius: var(--radius-medium); background: none; color: var(--color-text-on-dark); cursor: pointer; }
-.bell .count { position: absolute; top: 0; right: 0; min-width: var(--space-250); padding-inline: var(--space-075); border-radius: var(--radius-full); background: var(--color-mint); color: var(--color-text); font: var(--font-weight-medium) var(--font-size-fine) / var(--space-250) var(--font-family-mono); text-align: center; animation: rise var(--duration-fast) var(--ease-out); }
+.bell .count { position: absolute; top: 0; right: 0; min-width: var(--space-250); padding-inline: var(--space-075); border-radius: var(--radius-full); corner-shape: round; background: var(--color-mint); color: var(--color-text); font: var(--font-weight-medium) var(--font-size-fine) / var(--space-250) var(--font-family-mono); text-align: center; animation: rise var(--duration-fast) var(--ease-out); }
 .notifications { inset: calc(var(--space-150) + var(--size-control) + var(--space-150)) var(--layout-margin) auto auto; width: min(24rem, 100vw - 2 * var(--layout-margin)); max-height: min(34rem, 75dvh); margin: 0; padding: var(--space-200) var(--space-150) var(--space-100); overflow-y: auto; overscroll-behavior: contain; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-overlay); }
 .notifications:popover-open { animation: rise var(--duration-fast) var(--ease-out); }
 .notifications .panel-head, .notifications > .note { padding-inline: var(--space-100); }
@@ -150,7 +150,7 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 .log .note { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-150); }
 /* A coloured dot, always beside the words it stands for */
 .dot { display: flex; align-items: center; gap: var(--space-100); }
-.dot::before { content: ""; flex: none; width: var(--space-100); height: var(--space-100); border-radius: var(--radius-full); background: var(--tone); }
+.dot::before { content: ""; flex: none; width: var(--space-100); height: var(--space-100); border-radius: var(--radius-full); corner-shape: round; background: var(--tone); }
 
 /* Top bar: where you are, the views, the key facts. All of it stays on large screens, only the views on small ones */
 .topbar { display: contents; }
@@ -360,7 +360,7 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 .findings h3 { font-size: inherit; line-height: inherit; color: var(--color-text-on-dark-subtle); }
 .findings ul { list-style: none; }
 .findings li { display: grid; grid-template-columns: var(--space-100) minmax(0, 1fr); gap: var(--space-150); }
-.findings li::before { content: ""; width: var(--space-100); height: var(--space-100); margin-top: var(--space-150); border-radius: var(--radius-full); background: var(--tone); }
+.findings li::before { content: ""; width: var(--space-100); height: var(--space-100); margin-top: var(--space-150); border-radius: var(--radius-full); corner-shape: round; background: var(--tone); }
 .findings a, .findings li > span { padding-block: var(--space-075); text-decoration: none; overflow-wrap: anywhere; }
 .findings a:hover { color: var(--color-mint); }
 @media (min-width: 48rem) {
@@ -496,7 +496,7 @@ mark.wrong { background: var(--color-wrong); }
 .password button:hover { background: var(--color-hover); }
 
 /* Loading. Every wait has words beside it, so nothing depends on movement */
-.spinner { display: inline-block; flex: none; width: 1em; height: 1em; border: var(--border-width-strong) solid currentColor; border-right-color: transparent; border-radius: var(--radius-full); animation: turn var(--duration-pulse) linear infinite; }
+.spinner { display: inline-block; flex: none; width: 1em; height: 1em; border: var(--border-width-strong) solid currentColor; border-right-color: transparent; border-radius: var(--radius-full); corner-shape: round; animation: turn var(--duration-pulse) linear infinite; }
 .bar-title, .bar-text h2 { display: flex; align-items: center; gap: var(--space-100); }
 .bar-title .spinner, .bar .tick { color: var(--color-mint); }
 .bar-time { padding-inline: var(--space-100); font: var(--font-size-compact) / var(--line-height-compact) var(--font-family-mono); }

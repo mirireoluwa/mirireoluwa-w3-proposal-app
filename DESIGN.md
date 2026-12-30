@@ -86,6 +86,7 @@ _Project already committed to another system? Name it here, replace the values b
 ## 6. Shape and component size
 
 - **Radius:** 2 badge, 4 tag, 6 button and input, 8 card and menu, 12 modal and large panel, 16 media, full avatar. Something nested never has a larger radius than its container.
+- **Corner shape:** Apple's smooth corner everywhere (owner's rule for every project): `corner-shape: superellipse(1.34)` with the radius times 1.21, both set once in the token file, so a page only ever uses the radius tokens. Dots, counts and spinners are true circles and say `corner-shape: round`. Older browsers show plain corners at the sizes above, and so do emails.
 - **Controls:** 48 high on touch and small screens, 40 on desktop, 32 only in dense desktop tools. Buttons and inputs on one row share a height.
 - **Icons:** 16 beside text, 24 alone.
 - **Borders:** 1 for lines, 2 for selected and focus.

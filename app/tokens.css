@@ -137,3 +137,18 @@
 @media (min-width: 100rem) { :root { --layout-margin: var(--space-600); --layout-label: 15rem; --layout-aside: 22vw; } }
 /* Touch screens keep the 48 target at any width */
 @media (pointer: coarse) { :root { --size-control: 3rem; --size-control-compact: 2.75rem; } }
+
+/* Apple's smooth ("continuous") corner, which bends in gradually instead of starting as a circle.
+   superellipse(1.34) with the radius times 1.21 stays within 0.4% of the radius from the curve iOS draws.
+   Needs Chrome or Edge 139, or Safari 27.3. Older browsers keep the plain corners above. */
+@supports (corner-shape: superellipse(1.34)) {
+  :root {
+    --radius-xsmall: 2.42px;
+    --radius-small: 4.84px;
+    --radius-medium: 7.26px;
+    --radius-large: 9.68px;
+    --radius-xlarge: 14.52px;
+    --radius-xxlarge: 19.36px;
+  }
+  *, ::before, ::after, ::file-selector-button { corner-shape: superellipse(1.34); }
+}

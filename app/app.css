@@ -32,6 +32,10 @@ a { color: inherit; text-underline-offset: var(--space-025); }
 .button:hover { background: var(--color-brand-hover); }
 .button.ghost { background: var(--color-surface); color: var(--color-text); }
 .button.ghost:hover { background: var(--color-brand); color: var(--color-text-on-brand); }
+.button.danger { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-text-on-brand); }
+.button.danger:hover { border-color: var(--color-brand); background: var(--color-brand); }
+.button.danger.ghost { background: var(--color-surface); color: var(--color-danger); }
+.button.danger.ghost:hover { border-color: var(--color-danger); background: var(--color-danger); color: var(--color-text-on-brand); }
 .button.outline { border-color: var(--color-border-control); background: none; }
 .button.outline:hover { background: var(--color-surface-dark-raised); }
 .button.small { min-height: var(--size-control-compact); padding: var(--space-025) var(--space-150); gap: var(--space-075); }

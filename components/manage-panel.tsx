@@ -53,14 +53,14 @@ export function ManagePanel({ id, mine, name, colleagues, canDelete, sent }: {
           <p>This deletes the notes, material, every version and the history{sent ? ", and closes the client link" : ""}. It can&apos;t be undone.</p>
           {sent && <p className="note">The email itself stays in the mail account.</p>}
           <div className="actions">
-            <button className="button" disabled={busy} onClick={() => go(() => deleteProposal(id), true)}>{busy && <Spinner />}Delete for good</button>
+            <button className="button danger" disabled={busy} onClick={() => go(() => deleteProposal(id), true)}>{busy && <Spinner />}Delete for good</button>
             <button className="button ghost" autoFocus disabled={busy} onClick={() => show(null)}>Keep it</button>
           </div>
         </div>
       ) : (
         <div className="actions">
           {colleagues.length > 0 && <button className="button ghost small" onClick={() => show("hand")}><Icon name="user" />Hand to a colleague</button>}
-          {canDelete && <button className="button ghost small" onClick={() => show("delete")}><Icon name="trash" />Delete</button>}
+          {canDelete && <button className="button danger ghost small" onClick={() => show("delete")}><Icon name="trash" />Delete</button>}
         </div>
       )}
     </section>

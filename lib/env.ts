@@ -12,8 +12,11 @@ function need(name: string): string {
 export const supabaseUrl = () => need("SUPABASE_URL");
 export const supabaseKey = () => need("SUPABASE_PUBLISHABLE_KEY");
 
-/** Where clients reach the app. Vercel sets the first one by itself, always to the public address. */
-export const appUrl = () => (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+/** Where clients reach the app, for links in emails. APP_URL wins, then the public address that Vercel or Netlify sets by itself. */
+export const appUrl = () => {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return (process.env.APP_URL?.trim() || (vercel && `https://${vercel}`) || process.env.URL || "http://localhost:3000").replace(/\/+$/, "");
+};
 
 /** The mail account. An app password is shown with spaces, which aren't part of it. MAIL_HOST and MAIL_PORT are only set for local tests. */
 export const mailSettings = () => ({

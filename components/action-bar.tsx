@@ -1,10 +1,13 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Findings, type Item } from "./findings";
 import { Icon } from "./icon";
 import { Spinner, Tick } from "./motion";
 
 export type Group = { title: string | null; tone: string; items: Item[] };
+
+/** What just went wrong. The bar shows it above its buttons, because the top of the page is often scrolled out of view. */
+export const BarProblem = createContext("");
 
 /** The floating bar on notes and proposal pages: the one next thing to do, with its buttons.
     `form` sits above the row, for something to fill in first. `groups` adds a "Show all" list. `steps` adds arrows that walk through the items one by one. */
@@ -13,6 +16,7 @@ export function ActionBar({ title, message, done = false, groups = [], steps, fo
   steps?: { at: number; count: number; go: (to: number) => void }; form?: React.ReactNode; children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const problem = useContext(BarProblem);
   const id = useId();
   const bar = useRef<HTMLElement>(null);
   const tall = Boolean(form);
@@ -30,6 +34,7 @@ export function ActionBar({ title, message, done = false, groups = [], steps, fo
         </div>
       )}
       {form && <div className="bar-list">{form}</div>}
+      {problem && <p className="notice" data-tone="coral" role="alert">{problem}</p>}
       <div className="bar-row">
         <div className="bar-text">
           <h2 id={`${id}-title`}>{done && <Tick />}{title}</h2>

@@ -109,3 +109,15 @@ it("lets only the person who sends it make, see or close the link", async () => 
 it("answers the same for every wrong link", async () => {
   for (const token of ["", "x", "0".repeat(64), "' or 1=1 --"]) expect(await open(token)).toBeNull();
 });
+
+it("logs a client's problem once an hour, only for a real link, and in the app's own words", async () => {
+  await approve();
+  const { token } = await make();
+  const tell = (t: string, kind = "pdf") => call("visitor", "report_client_problem", { p_token: t, p_kind: kind, p_detail: "x".repeat(9000) });
+  const logged = () => sql(`select message || ':' || char_length(detail) from public.events where proposal_id = '${id}' and severity = 'error' order by id`);
+  await tell("0".repeat(64)); await tell(token, "anything else");
+  expect(logged()).toBe("");
+  await Promise.all([tell(token), tell(token), tell(token)]);
+  await tell(token, "page");
+  expect(logged()).toBe("A client couldn't download the PDF of their proposal.:500\nA client couldn't open their proposal.:500");
+});

@@ -115,9 +115,9 @@ export async function deleteProposal(id: string): Promise<Result> {
 async function clientReady({ row, version }: Loaded): Promise<string | Record<string, unknown>> {
   if (!version || !row.approved_fingerprint) return problem("not_approved");
   const view = clientView(row, version.sections);
-  const wrong = pdfProblem(view);
-  if (wrong) return wrong;
   try {
+    const wrong = pdfProblem(view);
+    if (wrong) return wrong;
     await renderPdf(view);
   } catch (error) {
     console.error("The PDF check failed", error);

@@ -6,12 +6,24 @@ import type { Sections } from "./proposal";
 /** Everything a client sees, on the page and in the PDF. */
 export type ClientProposal = { client_name: string; company_name: string; salesperson_name: string; date_of_call: string; sections: Sections };
 
+// Asks as a visitor, never as the signed-in person, so a colleague previewing the link sees what the client sees.
+const visitor = () => createClient(supabaseUrl(), supabaseKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+
+/** Puts a client's problem in Activity. The next signed-in app that is open emails the admin, within a minute. Never throws. */
+export async function reportClientProblem(token: string, kind: "pdf" | "page", problem: unknown) {
+  console.error(`A client's ${kind} failed`, problem);
+  try {
+    const { error } = await visitor().rpc("report_client_problem", { p_token: token, p_kind: kind, p_detail: problem instanceof Error ? `${problem.name} · ${problem.message}` : null });
+    if (error) console.error("report_client_problem", error);
+  } catch (error) {
+    console.error("report_client_problem", error);
+  }
+}
+
 /** Null for every link that isn't open: wrong, closed, run out, or no longer approved. The answer never says which. */
 export async function openShare(token: string): Promise<ClientProposal | null> {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
-  // Asks as a visitor, never as the signed-in person, so a colleague previewing the link sees what the client sees.
-  const visitor = createClient(supabaseUrl(), supabaseKey(), { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data, error } = await visitor.rpc("open_share", { p_token: token });
+  const { data, error } = await visitor().rpc("open_share", { p_token: token });
   if (error) throw new Error(`Opening a client link failed: ${error.code} ${error.message}`);
   return data;
 }

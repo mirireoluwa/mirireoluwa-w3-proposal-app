@@ -1,5 +1,6 @@
+import { after } from "next/server";
 import { pdfName, renderPdf } from "@/lib/pdf/render";
-import { openShare } from "@/lib/share";
+import { openShare, reportClientProblem } from "@/lib/share";
 
 /** The PDF is made from the approved text each time, so it can never differ from the page. */
 export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -16,7 +17,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ token: str
       },
     });
   } catch (error) {
-    console.error("Making a PDF failed", error);
+    after(() => reportClientProblem(token, "pdf", error));
     return new Response("The PDF couldn't be made just now. Go back and try again, or read the proposal on the page.", { status: 500 });
   }
 }

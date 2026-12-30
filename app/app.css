@@ -351,6 +351,7 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 /* The floating bar: the one next thing to do */
 .bar { position: sticky; bottom: max(var(--space-150), env(safe-area-inset-bottom)); z-index: 3; width: 100%; padding: var(--space-150); border-radius: var(--radius-xlarge); background: var(--color-surface-dark); color: var(--color-text-on-dark); box-shadow: var(--shadow-overlay); }
 .bar :focus-visible { outline-color: var(--color-mint); }
+.bar > .notice { margin-bottom: var(--space-150); border-radius: var(--radius-medium); color: var(--color-text); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-150) var(--space-100); }
 .bar-text { flex: 1 1 10rem; min-width: 0; padding-inline: var(--space-100); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .bar-text h2, .bar-title { font-size: var(--font-size-body); line-height: var(--line-height-body); font-weight: var(--font-weight-medium); }

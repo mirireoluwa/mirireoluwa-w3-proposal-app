@@ -4,7 +4,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["fontkit"],
   // The PDF fonts are read from disk, which Next.js can't see by itself.
-  outputFileTracingIncludes: { "/p/*/pdf": ["./lib/pdf/fonts/*"], "/proposals/*/proposal": ["./lib/pdf/fonts/*"], "/proposals/*": ["./lib/pdf/fonts/*"] },
+  outputFileTracingIncludes: { "/p/*/pdf": ["./lib/pdf/fonts/*"], "/proposals/*/proposal": ["./lib/pdf/fonts/*"], "/proposals/*": ["./lib/pdf/fonts/*"], "/api/health": ["./lib/pdf/fonts/*"] },
   async headers() {
     return [{
       source: "/:path*",

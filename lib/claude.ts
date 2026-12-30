@@ -16,13 +16,13 @@ export async function askClaude<T extends z.ZodType>(model: Model, schema: T, re
   const started = Date.now();
   let usage: Usage | null = null;
   try {
-    // One automatic retry, for overload and network errors only. 100s twice stays under the 240s the route has.
-    const client = new Anthropic({ apiKey: claudeKey(), maxRetries: 1, timeout: 100_000 });
+    // One automatic retry, for overload and network errors. Netlify stops everything at 60s, so both tries together get 50.
+    const client = new Anthropic({ apiKey: claudeKey(), maxRetries: 1, timeout: 45_000 });
     const reply = await client.messages.create({
       model, max_tokens: 12_000, system: SYSTEM,
       messages: [{ role: "user", content: request }],
       output_config: { effort: "medium", format: zodOutputFormat(schema) },
-    });
+    }, { signal: AbortSignal.timeout(50_000) });
     const { input_tokens, output_tokens } = reply.usage;
     usage = { model, input_tokens, output_tokens, cost_usd: costOf(model, input_tokens, output_tokens), duration_ms: Date.now() - started };
 
@@ -49,7 +49,7 @@ export async function askClaude<T extends z.ZodType>(model: Model, schema: T, re
 export function explain(error: unknown): Failure {
   const detail = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 2000) : String(error).slice(0, 2000);
   if (error instanceof SetupError) return fail("setup", "Claude isn't set up correctly on the server. Ask an admin to check the settings.", detail);
-  if (error instanceof Anthropic.APIConnectionTimeoutError) return fail("timeout", "Claude took too long to answer. Nothing was changed. Try again.", detail);
+  if (error instanceof Anthropic.APIConnectionTimeoutError || error instanceof Anthropic.APIUserAbortError) return fail("timeout", "Claude took too long to answer. Nothing was changed. Try again.", detail);
   if (error instanceof Anthropic.APIConnectionError) return fail("connection", "Claude couldn't be reached. Nothing was changed. Try again in a minute.", detail);
   if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
     return fail("key_rejected", "The Claude API key was rejected. Ask an admin to check it.", detail);

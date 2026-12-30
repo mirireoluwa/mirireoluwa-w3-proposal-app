@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
+import { ActionBar, BarProblem, goTo, WritingBar } from "@/components/action-bar";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
@@ -15,6 +15,7 @@ import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 export type VersionRow = { number: number; what: string; when: string };
 type Version = { number: number; cost: string[]; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
+  warning: string; warn: (message: string) => void;
   id: string; status: Status; mine: boolean; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
   /** Set when this person may decide: the fingerprint of the exact text on this screen. */
   decide: string | null;
@@ -41,13 +42,19 @@ const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery, colleague, answer }: Props) {
+/** Each new status starts with a clean screen, set by `fresh`. One warning has to outlive that: an email that may have gone out while the status was changing. */
+export function ProposalEditor({ fresh, ...props }: Omit<Props, "warning" | "warn"> & { fresh: string }) {
+  const [warning, warn] = useState("");
+  return <Editor key={fresh} {...props} warning={props.status === "sending" ? warning : ""} warn={warn} />;
+}
+
+function Editor({ warning, warn, id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery, colleague, answer }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState(warning);
   const [confirming, setConfirming] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [step, setStep] = useState(0);
@@ -172,8 +179,8 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
   );
   const whole = [...(canEdit ? [] : mustFix), ...lookAt].filter((i) => !i.section);
   return (
+    <BarProblem value={problem}>
     <div className="content">
-      {!open && alert}
       {colleague && status !== "sent" && <p className="notice" data-tone="yellow">{`${colleague} ${mine ? "already" : "also"} has a proposal for this client.${mine ? " Talk to them before you send another." : ""}`}</p>}
       {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
       <div className="split">
@@ -395,6 +402,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
           <button className="button quiet" disabled={busy} onClick={() => { setPreviewing(false); setProblem(""); }}>Cancel</button>
           <button className="button" disabled={busy} onClick={() => change(async () => {
               const result = await sendToClient(id, mail.fingerprint);
+              warn(result.ok ? "" : result.message);
               if (!result.ok) router.refresh();          // another tab may have sent it
               return result;
             })}>{saving ? <Spinner /> : <Icon name="send" />}Send email</button>
@@ -410,7 +418,8 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
           )}
         </ActionBar>
       ) : status === "sending" ? (
-        <ActionBar title="Sending" message={`On its way to ${delivery?.to ?? "the client"}.`}><Spinner /></ActionBar>
+        problem ? <ActionBar title="Not confirmed yet" message="Wait here before you do anything else."><Spinner /></ActionBar>
+          : <ActionBar title="Sending" message={`On its way to ${delivery?.to ?? "the client"}.`}><Spinner /></ActionBar>
       ) : status === "send_unconfirmed" ? (
         <ActionBar title="Did the email go out?" message={`${delivery?.reason ?? ""} Look for it in the mail account's Sent folder.`.trim()}>
           {mine && (
@@ -449,5 +458,6 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
         </ActionBar>
       ) : null)}
     </div>
+    </BarProblem>
   );
 }

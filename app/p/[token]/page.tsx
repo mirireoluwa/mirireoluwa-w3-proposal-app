@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { Icon } from "@/components/icon";
 import { ProposalText } from "@/components/proposal-text";
 import { SECTIONS } from "@/lib/proposal";
-import { longDate, openShare } from "@/lib/share";
+import { longDate, openShare, reportClientProblem } from "@/lib/share";
 
 // The same title for every link, so a preview in a chat doesn't name the client.
 export const metadata: Metadata = { title: { absolute: "Proposal from Koya Talent" } };
@@ -10,7 +11,10 @@ export const metadata: Metadata = { title: { absolute: "Proposal from Koya Talen
 /** What the client opens. No sign-in, nothing to click but the PDF. */
 export default async function ClientPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const proposal = await openShare(token);
+  const proposal = await openShare(token).catch((error) => {
+    after(() => reportClientProblem(token, "page", error));
+    throw error;
+  });
   const brand = <p className="client-brand"><span className="logo" aria-hidden="true">K</span>Koya Talent</p>;
   if (!proposal) {
     return (

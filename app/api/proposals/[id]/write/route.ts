@@ -10,7 +10,7 @@ import { cleanText, enforceGaps, NEXT_STEPS, type Fact, type Material, type Sect
 import { createClient } from "@/lib/supabase";
 
 /** Long enough for a slow answer and one retry. */
-export const maxDuration = 240;
+export const maxDuration = 60;
 
 const Body = z.object({ section: z.enum(WRITTEN).optional(), instruction: z.string().max(500).default("") });
 

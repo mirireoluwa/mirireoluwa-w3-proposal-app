@@ -64,7 +64,7 @@ const STEPS: Record<string, string> = {
   drafting: "Writing with Claude", delivery: "Email to the client", notifications: "Notifications", review: "Review", material: "Supporting material",
   intake: "Notes", client_link: "Client link", editing: "Editing", reminder: "Waiting for review",
 };
-export type Problem = { id: number; step: string; message: string; at: string; proposal_id: string | null };
+export type Problem = { id: number | null; step: string; message: string; at: string; proposal_id: string | null };
 
 /** Tells an admin what broke. It names no client, because it leaves the app: the details stay behind the sign-in. */
 export function alertEmail(problems: Problem[], app: string) {
@@ -74,9 +74,10 @@ export function alertEmail(problems: Problem[], app: string) {
   const count = `${problems.length} problems`;
   const title = problems.length === 1 ? oneLine(first.message) : `${count} in the proposal app`;
   const link = `${app}/proposals/activity?show=problems`;
-  const note = "The same problem is only emailed once an hour. Activity lists every time it happened.";
+  const note = first.id === null ? "This one is not in Activity, because Activity couldn't be written either. Check the database first."
+    : "The same problem is only emailed once an hour. Activity lists every time it happened.";
   const each = problems.map((p) => ({
-    label: `${STEPS[p.step] ?? p.step} · No. ${p.id}`, message: oneLine(p.message),
+    label: `${STEPS[p.step] ?? p.step}${p.id === null ? "" : ` · No. ${p.id}`}`, message: oneLine(p.message),
     at: new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(p.at)) + " WAT",
   }));
   return {

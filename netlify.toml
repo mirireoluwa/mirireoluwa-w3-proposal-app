@@ -1,0 +1,7 @@
+# Netlify publishes the "release" branch, not main: each publish costs 15 of the 300 free credits a month.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"

@@ -85,7 +85,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
       <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} outcome={row.outcome as Outcome | null} />{team.manage && <ManageButtons id={id} {...team.manage} />}</ProposalHead>
       <ProposalEditor
         // A new decision or a new submission starts with a clean screen.
-        key={`${status}:${steps[0]?.id ?? 0}`}
+        fresh={`${status}:${steps[0]?.id ?? 0}`}
         id={id}
         status={status}
         mine={mine}

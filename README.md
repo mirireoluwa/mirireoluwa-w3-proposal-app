@@ -10,6 +10,11 @@ A salesperson enters call notes, Claude drafts the proposal, a second person app
 3. In Supabase, run `supabase/migrations/*.sql` in number order, then follow `supabase/assign-roles.sql`.
 4. `npm run dev`
 
+## Publish it
+- **Vercel** publishes every push to `main`.
+- **Netlify** publishes the `release` branch only, because each publish uses credits: `git push origin main:release`. `netlify.toml` holds its settings.
+- Both need the settings named in `.env.example`. Afterwards `/api/health` says what is set up, without showing any value.
+
 ## Test it
 | Command | Checks |
 | --- | --- |

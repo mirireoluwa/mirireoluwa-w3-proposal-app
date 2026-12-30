@@ -13,7 +13,7 @@ import { TopBar } from "@/components/top-bar";
 import { time, when } from "@/lib/when";
 import { requireMember, type Role } from "@/lib/session";
 import { createClient } from "@/lib/supabase";
-import { STAGES, STATUS, type Status } from "@/lib/status";
+import { STAGES, STATUS, type Outcome, type Status } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Proposals" };
 
@@ -43,11 +43,20 @@ function age(iso: string, now: Date) {
   return days < 1 ? "less than a day" : inDays(days);
 }
 
+/** The columns of the full list. `first` is the direction a first click gives. */
+const SORTS = [
+  { key: "client", label: "Client", columns: ["sort_name"], first: "asc", says: { asc: "A to Z", desc: "Z to A" } },
+  { key: "price", label: "Price", columns: ["price_currency", "price_amount"], first: "desc", says: { asc: "lowest first", desc: "highest first" } },
+  { key: "status", label: "Status", columns: ["stage_order"], first: "asc", says: { asc: "earliest stage first", desc: "latest stage first" } },
+  { key: "changed", label: "Last change", columns: ["updated_at"], first: "desc", says: { asc: "oldest first", desc: "newest first" } },
+] as const;
+type Direction = "asc" | "desc";
+
 /** Letters, numbers and a few name marks only, so a search can never change the query around it. */
 const cleanSearch = (value: unknown) =>
   typeof value === "string" ? value.replace(/[^\p{L}\p{M}\p{N}\s&'’.-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "";
 
-type Search = Promise<{ stage?: string | string[]; q?: string | string[]; page?: string | string[] }>;
+type Search = Promise<{ stage?: string | string[]; q?: string | string[]; page?: string | string[]; sort?: string | string[]; dir?: string | string[] }>;
 
 export default async function ProposalsPage({ searchParams }: { searchParams: Search }) {
   const member = await requireMember();
@@ -56,24 +65,34 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   const stage = STAGES.find((s) => s.key === params.stage);
   const q = cleanSearch(params.q);
   const page = pageNumber(params.page);
-  /** The same filter and search, on another page. */
-  const pageAt = (n: number) => {
-    const query = new URLSearchParams({ ...(stage && { stage: stage.key }), ...(q && { q }), ...(n > 1 && { page: String(n) }) }).toString();
+  const sort = SORTS.find((s) => s.key === params.sort) ?? SORTS[3];
+  const dir: Direction = params.dir === "asc" || params.dir === "desc" ? params.dir : sort.first;
+  const sorted = sort.key !== "changed" || dir !== "desc";
+  /** The same list with something changed. The usual order stays out of the address. */
+  const address = (change: { stage?: string; q?: string; page?: number; sort?: string; dir?: Direction }) => {
+    const to = { stage: stage?.key, q, page: 1, sort: sort.key as string, dir, ...change };
+    const usual = to.sort === "changed" && to.dir === "desc";
+    const query = new URLSearchParams({ ...(to.stage && { stage: to.stage }), ...(to.q && { q: to.q }), ...(!usual && { sort: to.sort, dir: to.dir }), ...(to.page > 1 && { page: String(to.page) }) }).toString();
     return query ? `/proposals?${query}` : "/proposals";
   };
-  let listed = supabase.from("proposals").select("id, company_name, client_name, estimated_pricing, status, updated_at", { count: "exact" });
+  const pageAt = (n: number) => address({ page: n });
+  let listed = supabase.from("proposals").select("id, company_name, client_name, estimated_pricing, status, outcome, updated_at", { count: "exact" });
   if (stage) listed = listed.in("status", stage.statuses);
   if (q) listed = listed.or(`company_name.ilike."%${q}%",client_name.ilike."%${q}%"`);
-  const [{ data, error, count: matches }, ...counts] = await Promise.all([
+  // Rows with nothing to sort by, such as no price yet, come last either way. Currencies keep their own groups.
+  for (const column of sort.columns) listed = listed.order(column, { ascending: column === "price_currency" || dir === "asc", nullsFirst: false });
+  if (sort.key !== "changed") listed = listed.order("updated_at", { ascending: false });
+  const [{ data, error, count: matches }, accepted, ...counts] = await Promise.all([
     // The id settles ties, so no proposal shows on two pages or on none.
-    listed.order("updated_at", { ascending: false }).order("id").range((page - 1) * PER_PAGE, page * PER_PAGE - 1),
+    listed.order("id").range((page - 1) * PER_PAGE, page * PER_PAGE - 1),
+    supabase.from("proposals").select("id", { count: "exact", head: true }).eq("outcome", "accepted"),
     // The count, and the three that have waited longest (for sent ones, the three newest).
     ...STAGES.map((s) => supabase.from("proposals").select("id, company_name, client_name, status, updated_at", { count: "exact" })
       .in("status", s.statuses).order("updated_at", { ascending: s.key !== "sent" }).limit(3)),
   ]);
   // An old bookmark, or a list that got shorter: the page no longer exists. If something else is wrong, the first page says so.
   if (page > 1 && (error || data?.length === 0)) redirect(pageAt(1));
-  const failed = error ?? counts.find((c) => c.error)?.error;
+  const failed = error ?? accepted.error ?? counts.find((c) => c.error)?.error;
   if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
   const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
   const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
@@ -108,7 +127,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                   <div key={s.key}>
                     <dt className="dot" data-tone={s.tone}>{s.label}</dt>
                     <dd className="figure">{s.count}</dd>
-                    <dd className="delta">{standing(s.key, s.first[0], now)}</dd>
+                    <dd className="delta">{s.key === "sent" && accepted.count ? `${accepted.count} accepted` : standing(s.key, s.first[0], now)}</dd>
                   </div>
                 ))}
               </dl>
@@ -144,6 +163,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
             <div className="tools">
               <Form action="/proposals" className="search" role="search">
                 {stage && <input type="hidden" name="stage" value={stage.key} />}
+                {sorted && <><input type="hidden" name="sort" value={sort.key} /><input type="hidden" name="dir" value={dir} /></>}
                 <label className="visually-hidden" htmlFor="q">Search by company or client</label>
                 <Icon name="search" />
                 <input key={q} id="q" name="q" type="search" placeholder="Company or client" defaultValue={q} maxLength={80} />
@@ -152,7 +172,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
               {filtered && (
                 <>
                   {q && <p>Results for “{q}”</p>}
-                  <Link className="button ghost" href="/proposals">Show all {total}</Link>
+                  <Link className="button ghost" href={address({ stage: "", q: "" })}>Show all {total}</Link>
                 </>
               )}
             </div>
@@ -163,7 +183,18 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
               </div>
             ) : (
               <>
-                <div className="rows-head" aria-hidden="true"><span>Client</span><span>Price</span><span>Status</span><span>Last change</span></div>
+                <nav className="rows-head" aria-label="Sort the list">
+                  {SORTS.map((s) => {
+                    const on = s.key === sort.key;
+                    const next: Direction = on ? (dir === "asc" ? "desc" : "asc") : s.first;
+                    return (
+                      <Link key={s.key} href={address({ sort: s.key, dir: next })} scroll={false} aria-current={on || undefined}
+                        aria-label={`${s.label}${on ? `, sorted ${s.says[dir]}` : ""}. Sort ${s.says[next]}`}>
+                        {s.label}{on && <Icon name={dir === "asc" ? "up" : "down"} />}<LinkPending />
+                      </Link>
+                    );
+                  })}
+                </nav>
                 <ul className="rows proposals">
                   {data.map((p) => (
                     <li key={p.id}>
@@ -174,7 +205,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                           <span>{p.client_name || "Client not entered"}</span>
                         </span>
                         <span className="row-price">{p.estimated_pricing || <span className="note">No price yet</span>}</span>
-                        <StatusLabel status={p.status as Status} />
+                        <StatusLabel status={p.status as Status} outcome={p.outcome as Outcome | null} />
                         <time dateTime={p.updated_at}>{when(p.updated_at, now)}</time>
                         <Icon name="right" />
                         <LinkPending />

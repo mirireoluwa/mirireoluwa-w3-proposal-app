@@ -6,10 +6,11 @@ import { ActionBar, goTo, WritingBar } from "@/components/action-bar";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icon";
 import { Spinner, WritingLines } from "@/components/motion";
+import { ManagePanel } from "@/components/manage-panel";
 import { ProposalText } from "@/components/proposal-text";
 import { MAX_SECTION, SECTIONS, type Fact, type Issue, type Review, type SectionKey, type Sections } from "@/lib/proposal";
-import type { Status } from "@/lib/status";
-import { approve, askForChanges, closeClientLink, makeClientLink, resolveDelivery, restoreVersion, saveSection, sendToClient, submitForReview, takeBack } from "../actions";
+import type { Outcome, Status } from "@/lib/status";
+import { approve, askForChanges, closeClientLink, makeClientLink, recordOutcome, resolveDelivery, restoreVersion, saveSection, sendToClient, submitForReview, takeBack } from "../actions";
 import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 
 export type VersionRow = { number: number; what: string; when: string };
@@ -25,6 +26,12 @@ type Props = {
   mail: { to: string; subject: string; html: string; fingerprint: string } | null;
   /** The last email that was sent, or tried. */
   delivery: { to: string; reason: string; when: string } | null;
+  /** Handing over and deleting, for whoever may do that. */
+  manage: Omit<React.ComponentProps<typeof ManagePanel>, "id"> | null;
+  /** Someone else on the team with a proposal for the same client. */
+  colleague: string | null;
+  /** What the client said once they had it. */
+  answer: { said: Outcome | null; note: string; canRecord: boolean };
 };
 type Open = { section: SectionKey; mode: "edit" | "rewrite"; before: string; text: string };
 type Undo = { section: SectionKey; before: string };
@@ -37,7 +44,7 @@ const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";
 
-export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery }: Props) {
+export function ProposalEditor({ id, status, mine, canEdit, decide, ready, running, version, history, steps, asked, link, mail, delivery, manage, colleague, answer }: Props) {
   const router = useRouter();
   const [writing, setWriting] = useState<SectionKey | "all" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -51,6 +58,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
   const [notes, setNotes] = useState<Partial<Sections>>({});
   const [comment, setComment] = useState("");
   const [asking, setAsking] = useState(false);
+  const [declining, setDeclining] = useState(false);
   const claimed = useRef(false);
 
   // Started in another tab, or before a reload: check back until it's done.
@@ -115,6 +123,12 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
     setSaving(false);
   }
 
+  const tellAnswer = (said: Outcome | null, note = "") => change(async () => {
+    const result = await recordOutcome(id, said, note);
+    if (result.ok) { setDeclining(false); setComment(""); }
+    return result;
+  });
+
   const progress = (writing || elsewhere) && (
     <WritingBar what={writing && writing !== "all" ? `rewriting ${SECTIONS.find((s) => s.key === writing)?.title}` : "writing"} timed={Boolean(writing)} />
   );
@@ -138,6 +152,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
               : <><p>Some notes are still missing.</p><Link className="button" href={`/proposals/${id}`}>Finish the notes</Link></>}
           </div>
         )}
+        {manage && <ManagePanel id={id} {...manage} />}
       </div>
     );
   }
@@ -163,6 +178,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
   return (
     <div className="content">
       {!open && alert}
+      {colleague && status !== "sent" && <p className="notice" data-tone="yellow">{`${colleague} ${mine ? "already" : "also"} has a proposal for this client.${mine ? " Talk to them before you send another." : ""}`}</p>}
       {whole.map((i) => <p key={i.message} className="notice" data-tone="yellow">{i.message}</p>)}
       <div className="split">
       <article className="panel proposal split-main" aria-label="Proposal">
@@ -315,6 +331,7 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
             </div>
           ) : <button className="button ghost small" disabled={busy || !ready} onClick={() => setConfirming(true)}><Icon name="sparkles" />Write the whole draft again</button>)}
         </section>
+        {manage && <ManagePanel id={id} {...manage} />}
       </aside>
       </div>
 
@@ -409,8 +426,31 @@ export function ProposalEditor({ id, status, mine, canEdit, decide, ready, runni
           )}
         </ActionBar>
       ) : status === "sent" ? (
-        <ActionBar done title="Sent" message={delivery ? `To ${delivery.to}, ${delivery.when}` : "The client has it."}>
-          {mine && <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>}
+        <ActionBar done={!declining && answer.said !== "declined"}
+          title={declining ? "The client said no" : answer.said ? `Client said ${answer.said === "accepted" ? "yes" : "no"}` : "Sent"}
+          message={declining ? "A reason helps with the next proposal." : answer.note || (delivery ? `To ${delivery.to}, ${delivery.when}` : "The client has it.")}
+          form={declining && (
+            <div className="field">
+              <label htmlFor="reason">Why? (optional)</label>
+              <textarea id="reason" autoFocus rows={2} maxLength={500} value={comment} disabled={busy} onChange={(e) => setComment(e.target.value)} />
+            </div>
+          )}>
+          {declining ? (
+            <>
+              <button className="button quiet" disabled={busy} onClick={() => { setDeclining(false); setComment(""); setProblem(""); }}>Cancel</button>
+              <button className="button" disabled={busy} onClick={() => tellAnswer("declined", comment)}>{saving && <Spinner />}Save</button>
+            </>
+          ) : (
+            <>
+              {mine && <button className="button quiet" disabled={busy} onClick={() => setConfirming(true)}>Change it</button>}
+              {answer.canRecord && (answer.said ? <button className="button quiet" disabled={busy} onClick={() => tellAnswer(null)}>{saving && <Spinner />}Undo answer</button> : (
+                <>
+                  <button className="button quiet" disabled={busy} onClick={() => setDeclining(true)}>Client said no</button>
+                  <button className="button" disabled={busy} onClick={() => tellAnswer("accepted")}>{saving && <Spinner />}Client said yes</button>
+                </>
+              ))}
+            </>
+          )}
         </ActionBar>
       ) : null)}
     </div>

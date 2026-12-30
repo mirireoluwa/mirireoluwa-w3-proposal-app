@@ -97,6 +97,20 @@ export async function askForChanges(id: string, fingerprint: string, request: z.
   return run("decide_review", { p_proposal_id: id, p_fingerprint: fingerprint, p_decision: "changes_requested", p_comment: cleanText(parsed.data.comment), p_notes: notes }, { messages: DECISION });
 }
 
+export async function recordOutcome(id: string, outcome: "accepted" | "declined" | null, note = ""): Promise<Result> {
+  if (![null, "accepted", "declined"].includes(outcome) || typeof note !== "string") return { ok: false, message: problem("") };
+  return run("record_outcome", { p_proposal_id: id, p_outcome: outcome, p_note: cleanText(note).slice(0, 500) });
+}
+export async function handOver(id: string, to: string): Promise<Result> {
+  if (!Id.safeParse(to).success) return { ok: false, message: problem("bad_colleague") };
+  return run("hand_over", { p_proposal_id: id, p_to: to }, { messages: { busy: "Claude is still writing. Wait for it to finish, then hand it over." } });
+}
+export async function deleteProposal(id: string): Promise<Result> {
+  return run("delete_proposal", { p_proposal_id: id }, {
+    messages: { busy: "Claude is still writing. Wait for it to finish, then delete it.", locked: "Take it back from review first, then delete it." },
+  });
+}
+
 /** The PDF is made once here, so a client never gets a link to a proposal whose PDF doesn't work. */
 async function clientReady({ row, version }: Loaded): Promise<string | Record<string, unknown>> {
   if (!version || !row.approved_fingerprint) return problem("not_approved");

@@ -7,10 +7,10 @@ import { settleIfStuck } from "@/lib/delivery";
 import { clientEmail } from "@/lib/email";
 import { appUrl } from "@/lib/env";
 import { checkIntake } from "@/lib/intake";
-import { loadProposal } from "@/lib/load";
+import { loadProposal, loadTeam } from "@/lib/load";
 import { quoteIsReal, SECTIONS, type Fact, type Sections } from "@/lib/proposal";
 import { requireMember } from "@/lib/session";
-import { type Status } from "@/lib/status";
+import { type Outcome, type Status } from "@/lib/status";
 import { createClient } from "@/lib/supabase";
 import { ProposalEditor, type VersionRow } from "./editor";
 import type { ReviewStep } from "./review-panel";
@@ -59,6 +59,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const delivery = deliveries.data;
   if (row.status === "sending" && delivery && await settleIfStuck(supabase, delivery.started_at)) row.status = "send_unconfirmed";
   const status = row.status as Status;
+  const team = await loadTeam(supabase, row, member);
   const link = shares.data && shares.data.fingerprint === row.approved_fingerprint ? shares.data : null;
   const mine = row.owner_id === member.id;
   const call = calls.data?.[0];
@@ -80,13 +81,16 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   const people = [intake.client_name && `For ${intake.client_name}`, intake.salesperson_name && `from ${intake.salesperson_name}`];
   return (
     <>
-      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} /></ProposalHead>
+      <ProposalHead intake={intake} about={people.filter(Boolean).join(", ")} id={id} current="proposal"><StatusLabel status={status} outcome={row.outcome as Outcome | null} /></ProposalHead>
       <ProposalEditor
         // A new decision or a new submission starts with a clean screen.
         key={`${status}:${steps[0]?.id ?? 0}`}
         id={id}
         status={status}
         mine={mine}
+        manage={team.manage}
+        colleague={team.colleague}
+        answer={{ said: row.outcome as Outcome | null, note: row.outcome_note, canRecord: Boolean(team.manage) }}
         canEdit={mine && ["draft", "changes_requested"].includes(status)}
         decide={!mine && member.role !== "salesperson" && ["in_review", "approved"].includes(status) ? row.review_fingerprint : null}
         link={link ? { url: `${appUrl()}/p/${link.token}`, until: day.format(new Date(link.expires_at)) } : null}

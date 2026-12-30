@@ -12,6 +12,13 @@ export const STATUS = {
   send_unconfirmed: { label: "Send not confirmed", tone: "orange", icon: "alert" },
 } as const satisfies Record<string, { label: string; tone: string; icon: IconName }>;
 
+/** What the client said about a sent proposal. */
+export const OUTCOME = {
+  accepted: { label: "Accepted", tone: "green", icon: "done" },
+  declined: { label: "Declined", tone: undefined, icon: "close" },
+} as const satisfies Record<string, { label: string; tone: string | undefined; icon: IconName }>;
+export type Outcome = keyof typeof OUTCOME;
+
 export type Status = keyof typeof STATUS;
 
 /** The stages on the list page. Every status belongs to exactly one. */

@@ -13,7 +13,8 @@ const Input = z.object({
   fields: z.object(Object.fromEntries(FIELDS.map((f) => [f.key, z.string().max(f.max)]))),
 });
 
-export type Twin = { id: string; company_name: string };
+/** Another proposal for the same client: the person's own, or a colleague's, which they can't open. */
+export type Twin = { id: string; company_name: string } | { colleague: string };
 export type SaveResult =
   | { ok: true; id: string; version: number; twin: Twin | null }
   | { ok: false; code: "stale" | "locked" | "signed_out" | "not_allowed" | "failed" };
@@ -47,6 +48,10 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
         .eq("owner_id", auth.claims.sub).eq("client_email", fields.client_email.trim().toLowerCase())
         .eq("date_of_call", fields.date_of_call).neq("id", data.id).limit(1);
       twin = twins?.[0] ?? null;
+    }
+    if (!twin) {
+      const { data: colleague } = await supabase.rpc("client_with_colleague", { p_proposal_id: data.id });
+      twin = colleague ? { colleague } : null;
     }
     // Drop the browser's remembered copies, so Back never shows the text from before this save.
     revalidatePath("/proposals", "layout");

@@ -30,11 +30,11 @@ const INPUTS: Partial<Record<FieldKey, { type: string; autoComplete?: string }>>
   salesperson_name: { type: "text", autoComplete: "name" },
 };
 
-export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake; materials: Material[] }) {
+export function IntakeForm(props: { clientKey: string; id: string | null; version: number | null; initial: Intake; materials: Material[]; twin?: Twin | null; children?: React.ReactNode }) {
   const [fields, setFields] = useState(props.initial);
   const [touched, setTouched] = useState<Set<FieldKey>>(new Set());
   const [save, setSave] = useState<SaveState>(props.id ? "saved" : "idle");
-  const [twin, setTwin] = useState<Twin | null>(null);
+  const [twin, setTwin] = useState<Twin | null>(props.twin ?? null);
   const [savedId, setSavedId] = useState(props.id);
   const [leaving, setLeaving] = useState(false);
   const router = useRouter();
@@ -119,7 +119,8 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
       <SaveProblem state={save} retry={flush} reload={() => { dirty.current = false; window.location.reload(); }} />
       {twin && (
         <p className="notice" data-tone="yellow" role="status">
-          You already have a proposal for this client and call date.<Link className="button ghost small" href={`/proposals/${twin.id}`}>Open {twin.company_name || "it"}</Link>
+          {"colleague" in twin ? `${twin.colleague} already has a proposal for this client. Talk to them before you send another.`
+            : <>You already have a proposal for this client and call date.<Link className="button ghost small" href={`/proposals/${twin.id}`}>Open {twin.company_name || "it"}</Link></>}
         </p>
       )}
       <div className="split">
@@ -156,6 +157,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
           ))}
         </form>
         <Materials id={savedId} items={props.materials} />
+        {props.children}
         </div>
         <NotesGuide fields={fields} />
       </div>

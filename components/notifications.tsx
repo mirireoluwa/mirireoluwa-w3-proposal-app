@@ -5,13 +5,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./icon";
 import { LinkPending } from "./motion";
 
-export type Notice = { id: number; kind: "submitted" | "approved" | "changes_requested" | "sent" | "unconfirmed"; by: string; at: string; read: boolean; proposal: string; company: string };
+export type Notice = { id: number; kind: "submitted" | "approved" | "changes_requested" | "sent" | "unconfirmed" | "reminder" | "handed_over"; by: string; at: string; read: boolean; proposal: string; company: string };
 
 const SAYS: Record<Notice["kind"], { text: string; icon: IconName; tone: string }> = {
   submitted: { text: "Waiting for your review", icon: "eye", tone: "lavender" },
   approved: { text: "Approved, ready to send", icon: "done", tone: "mint" },
   changes_requested: { text: "Changes requested", icon: "message", tone: "yellow" },
   sent: { text: "Sent to the client", icon: "send", tone: "green" },
+  reminder: { text: "Still waiting for your review", icon: "clock", tone: "lavender" },
+  handed_over: { text: "Handed to you", icon: "user", tone: "yellow" },
   unconfirmed: { text: "Check if the email went out", icon: "alert", tone: "orange" },
 };
 const EVERY = 60_000;

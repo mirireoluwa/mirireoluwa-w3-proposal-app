@@ -62,7 +62,7 @@ ${after.map((t) => p(escape(t))).join("\n")}
 
 const STEPS: Record<string, string> = {
   drafting: "Writing with Claude", delivery: "Email to the client", notifications: "Notifications", review: "Review", material: "Supporting material",
-  intake: "Notes", client_link: "Client link", editing: "Editing",
+  intake: "Notes", client_link: "Client link", editing: "Editing", reminder: "Waiting for review",
 };
 export type Problem = { id: number; step: string; message: string; at: string; proposal_id: string | null };
 

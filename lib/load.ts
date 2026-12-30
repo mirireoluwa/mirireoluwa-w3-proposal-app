@@ -9,6 +9,28 @@ export async function loadMaterials(supabase: SupabaseClient, proposalId: string
   return data;
 }
 
+/** What only matters around the text: a colleague with the same client, and who may hand this over or delete it. */
+export async function loadTeam(supabase: SupabaseClient, row: { id: string; owner_id: string; status: string; salesperson_name: string }, member: { id: string; role: string }) {
+  const mine = row.owner_id === member.id;
+  const manages = (mine && member.role !== "approver") || member.role === "admin";
+  const [colleague, people, shares] = await Promise.all([
+    supabase.rpc("client_with_colleague", { p_proposal_id: row.id }),
+    manages ? supabase.rpc("colleagues") : null,
+    manages ? supabase.from("shares").select("id", { count: "exact", head: true }).eq("proposal_id", row.id) : null,
+  ]);
+  const failed = colleague.error ?? people?.error ?? shares?.error;
+  if (failed) throw new Error(`Loading the team failed: ${failed.code} ${failed.message}`);
+  const seen = Boolean(shares?.count);
+  return {
+    colleague: colleague.data as string | null,
+    manage: manages && row.status !== "sending" ? {
+      mine, name: row.salesperson_name, sent: seen,
+      colleagues: (people?.data as { id: string; email: string }[]).filter((c) => c.id !== row.owner_id),
+      canDelete: member.role === "admin" || (!seen && ["draft", "changes_requested"].includes(row.status)),
+    } : null,
+  };
+}
+
 /** A proposal with its newest text, checked against the notes. The page and every review step use this one path. Null when it isn't visible. */
 export async function loadProposal(supabase: SupabaseClient, id: string) {
   const versions = () => supabase.from("proposal_versions").select("number, sections, facts, questions, inputs, ai_calls(model, cost_usd, duration_ms)").eq("proposal_id", id);

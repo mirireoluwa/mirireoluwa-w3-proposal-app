@@ -2,7 +2,8 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 
-test.beforeAll(() => {
+// Before every test: all tests share one account, and its limit of 30 Claude requests a day.
+test.beforeEach(() => {
   execFileSync("psql", ["-q", "postgresql://postgres@127.0.0.1:54322/postgres", "-c",
     "update public.ai_calls set started_at = started_at - interval '2 days' where started_at > now() - interval '1 day' and (status <> 'running' or started_at < now() - interval '1 minute')"]);
 });

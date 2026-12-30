@@ -12,9 +12,10 @@ const SHOWN = 20;
 export async function GET() {
   if (!(await getMember())) return answer(401, "You've been signed out.");
   const supabase = await createClient();
-  // Every open app asks this once a minute, so it is also where a send that was cut off gets noticed.
-  const settled = await supabase.rpc("settle_deliveries");
+  // Every open app asks this once a minute, so it is also where a send that was cut off, or a review that waits too long, gets noticed.
+  const [settled, reminded] = await Promise.all([supabase.rpc("settle_deliveries"), supabase.rpc("remind_reviews")]);
   if (settled.error) console.error("Settling unfinished emails failed", settled.error);
+  if (reminded.error) console.error("Reminding about waiting reviews failed", reminded.error);
   after(() => sendAlerts(supabase));              // the same minute covers those, and alerts that didn't leave the first time
   const list = () => supabase.from("notifications").select("id, kind, actor_email, created_at, read_at, proposal_id, proposals!inner(company_name)", { count: "exact" });
   const [newest, unread] = await Promise.all([list().order("id", { ascending: false }).limit(SHOWN), list().is("read_at", null).limit(1)]);

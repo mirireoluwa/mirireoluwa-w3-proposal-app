@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Activity" };
 
 const PER_PAGE = 20;
 const ICONS: Record<string, IconName> = {
-  intake: "file", sample: "file", material: "clip", drafting: "sparkles", editing: "pencil", review: "eye", client_link: "out", delivery: "send", notifications: "bell", alerts: "bell",
+  intake: "file", sample: "file", material: "clip", drafting: "sparkles", editing: "pencil", review: "eye", client_link: "out", delivery: "send", notifications: "bell", alerts: "bell", reminder: "clock", handover: "user", outcome: "message", deletion: "trash",
 };
 const SEVERITY = { info: { tone: undefined, label: "" }, warning: { tone: "orange", label: "Warning" }, error: { tone: "coral", label: "Problem" } } as const;
 type Search = Promise<{ show?: string | string[]; proposal?: string | string[]; page?: string | string[] }>;

@@ -52,6 +52,10 @@ describe("worth checking", () => {
     expect(run({ project_scope: good.project_scope + " A six-week project." }).checks).toEqual([]));
   it("spots prices that disagree", () =>
     expect(fields(run({ recommended_services: "Dashboard for ₦3m" }).checks)).toEqual(["estimated_pricing"]));
+  it("points out commas in the wrong place", () => {
+    expect(run({ estimated_pricing: "₦67,50,000" }).checks.map((c) => c.message)).toEqual([expect.stringContaining("67,50,000")]);
+    expect(run({ estimated_pricing: "₦6,750,000 to ₦12,000,000, or 3, 4 payments" }).checks).toEqual([]);
+  });
   it("suggests a fix for a mistyped domain", () =>
     expect(run({ client_email: "ada@gmial.com" }).checks[0].message).toContain("gmail.com"));
 });

@@ -2,9 +2,10 @@
  * The proposal: its sections, and the review that runs on every version.
  * No network and no Claude here. The same text always gives the same answer.
  */
-import { findClaims, supportFrom, type Claim } from "./claims";
+import { findClaims, passedDates, supportFrom, type Claim } from "./claims";
+import { mentions, namesInHeadings, otherClients } from "./clients";
 import { thinEvidence } from "./evidence";
-import { checkIntake, FIELDS, type FieldKey, type Intake } from "./intake";
+import { checkIntake, FIELDS, type FieldKey, type Intake, oddCommas, todayInLagos } from "./intake";
 
 export const SECTIONS = [
   { key: "introduction", title: "Introduction" },
@@ -103,8 +104,8 @@ const SAYS_NOTHING = new RegExp([
   String.raw`\b(?:TB[ACD]|to be (?:confirmed|determined|advised|decided|announced))\b`,
 ].join("|"), "gi");
 
-export function reviewProposal(input: { sections: Sections; facts: Fact[]; intake: Intake; materials: Material[]; basedOn: Inputs }): Review {
-  const { sections, facts, intake, materials, basedOn } = input;
+export function reviewProposal(input: { sections: Sections; facts: Fact[]; intake: Intake; materials: Material[]; basedOn: Inputs; clients?: string[]; today?: string }): Review {
+  const { sections, facts, intake, materials, basedOn, clients = [], today = todayInLagos() } = input;
   const mustFix: Issue[] = [];
   const lookAt: Issue[] = [];
   const notes = FIELDS.map((f) => intake[f.key]);
@@ -151,6 +152,20 @@ export function reviewProposal(input: { sections: Sections; facts: Fact[]; intak
       lookAt.push({ section: key, kind: "look", message: `“${line.trim()}” leaves the client with an open question. Say what you know, or take it out.` });
     }
   }
+
+  // Another client's name, unless the salesperson's own notes bring it up.
+  const others = otherClients([...clients, ...materials.flatMap((m) => namesInHeadings(m.body))], [intake.company_name, intake.client_name])
+    .filter((name) => !notes.some((n) => mentions(n, name)));
+  for (const name of others) {
+    const found = SECTIONS.filter(({ key }) => mentions(sections[key], name));
+    for (const { key } of found) mustFix.push({ section: key, kind: "figure", message: `“${name}” is another client. Take the name out, or add it to your notes if this client may see it.` });
+    const source = materials.find((m) => mentions(m.body, name));
+    if (found.length === 0 && source) lookAt.push({ section: null, kind: "look", message: `${source.name} mentions another client, “${name}”. Check that nothing here belongs to them.` });
+  }
+
+  // A date that was fine when it was written, and has passed since.
+  for (const day of passedDates(sections.timeline, today)) lookAt.push({ section: "timeline", kind: "look", message: `${day} has already passed.` });
+  for (const n of oddCommas(intake.estimated_pricing)) lookAt.push({ section: "pricing", kind: "look", message: `The commas in ${n} look wrong. Check that no digit is missing.` });
 
   // The reverse check: a figure in the notes that the proposal left out.
   const missing = (claims: Claim[], section: SectionKey, label: string) => {

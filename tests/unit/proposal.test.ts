@@ -83,6 +83,23 @@ describe("reviewing a proposal", () => {
   });
   it.each(["Appointment details will be shared with patients by text.", "The report will be shared every week.", "[To confirm: start date, to be decided]"])("leaves a line that says something alone: %s", (line) =>
     expect(review({ introduction: line }).lookAt).toEqual([]));
+  it("holds back another client's name, unless the notes bring it up", () => {
+    const text = { introduction: "We did the same for Medwell Clinics." };
+    expect(review(text, { clients: ["Medwell Clinics"] }).mustFix).toEqual([expect.objectContaining({ section: "introduction", message: expect.stringContaining("another client") })]);
+    expect(review(text, { clients: ["Medwell Clinics"], intake: { ...intake, project_scope: `${intake.project_scope} Like Medwell Clinics.` } }).mustFix).toEqual([]);
+    expect(review({ introduction: "We'll be ready for harvest season." }, { clients: ["Harvest", "BrightPath Ltd", "Co"] })).toEqual({ mustFix: [], lookAt: [] });
+  });
+  it("reads another client's name from the heading of an old proposal", () => {
+    const old = { ...material, body: `${material.body}\nPrepared for: Zuma Logistics Ltd.\nWe will build a portal.` };
+    expect(review({}, { materials: [old] }).lookAt).toEqual([expect.objectContaining({ message: expect.stringContaining("Zuma Logistics Ltd") })]);
+    expect(review({ introduction: "Zuma Logistics Ltd needs a portal." }, { materials: [old] }).mustFix).toHaveLength(1);
+  });
+  it("points out a date that has passed", () => {
+    const notes = { ...intake, proposed_timeline: "6 weeks, done by 15 January 2027" };
+    const at = (today: string) => review({ timeline: "The work takes 6 weeks and ends by 15 January 2027." }, { intake: notes, basedOn: { ...notes, material_ids: ["m1"] }, today }).lookAt;
+    expect(at("2027-01-15")).toEqual([]);
+    expect(at("2027-01-16")).toEqual([expect.objectContaining({ section: "timeline", message: "15 January 2027 has already passed." })]);
+  });
   it("says which notes changed since the draft", () => {
     const result = review({}, { basedOn: { ...intake, project_scope: "Old", client_email: "old@client.example", material_ids: [] } });
     expect(result.lookAt[0].message).toBe("Changed since this draft was written: Project scope, Supporting material.");

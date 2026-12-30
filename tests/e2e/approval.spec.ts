@@ -123,6 +123,24 @@ test("a proposal with an invented figure can't be submitted", async ({ page }) =
   await expect(button(page, "Submit for review")).toHaveCount(0);
 });
 
+test("another client's name holds a proposal back until it is taken out", async ({ page, browser }) => {
+  const other = `Zuma Logistics ${Date.now()}`;
+  await draft(page, other);
+  const second = await (await browser.newContext()).newPage();
+  await draft(second, "Name Check Co");
+  await button(second, "Edit Introduction").click();
+  const box = second.getByRole("textbox", { name: /Introduction/ });
+  const before = await box.inputValue();
+  await box.fill(`${before} We did the same for ${other}.`);
+  await button(second, "Save").click();
+  await expect(second.getByText(`“${other}” is another client.`).first()).toBeVisible();
+  await expect(button(second, "Submit for review")).toHaveCount(0);
+  await button(second, "Edit Introduction").click();
+  await box.fill(before);
+  await button(second, "Save").click();
+  await expect(button(second, "Submit for review")).toBeVisible();
+});
+
 test("a salesperson sees a clear message when a colleague decided first", async ({ page, browser }) => {
   await draft(page, "Race Co");
   await submit(page);

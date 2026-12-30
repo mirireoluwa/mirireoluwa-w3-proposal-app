@@ -103,3 +103,15 @@ export function supportFrom(texts: string[]): (claim: Claim) => boolean {
   }
   return (c) => known.has(`${c.kind}:${c.key}`) || (c.kind === "number" && numbers.has(c.key));
 }
+
+/** Full dates in a text that are before today, as written. A date without a year is left alone, because it could mean next year. */
+export function passedDates(text: string, today: string): string[] {
+  const iso = (y: string, m: number, d: string) => `${y}-${String(m).padStart(2, "0")}-${d.padStart(2, "0")}`;
+  const found = [
+    ...[...text.matchAll(PATTERNS.iso)].map((m) => [m[0], m[0]]),
+    ...[...text.matchAll(PATTERNS.slash)].map((m) => [m[0], iso(m[3], Number(m[2]), m[1])]),
+    ...[...text.matchAll(PATTERNS.dayMonth)].filter((m) => m[3]).map((m) => [m[0], iso(m[3], monthOf(m[2]), m[1])]),
+    ...[...text.matchAll(PATTERNS.monthDay)].filter((m) => m[3]).map((m) => [m[0], iso(m[3], monthOf(m[1]), m[2])]),
+  ];
+  return [...new Set(found.filter(([, day]) => day < today).map(([words]) => words.trim()))];
+}

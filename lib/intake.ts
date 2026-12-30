@@ -73,6 +73,10 @@ export function isRealDate(value: string): boolean {
 export const todayInLagos = (now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(now);
 
+/** Figures whose commas don't sit where they should, such as "67,50,000". Usually a missing or extra digit. */
+export const oddCommas = (text: string): string[] =>
+  [...new Set((text.match(/\d[\d,]*,\d+/g) ?? []).filter((n) => !/^\d{1,3}(,\d{3})+$/.test(n)))];
+
 const EMAIL = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[a-z]{2,}$/i;
 const TYPO_DOMAINS: Record<string, string> = {
   "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com",
@@ -148,6 +152,8 @@ export function checkIntake(raw: Intake, today = todayInLagos()): Readiness {
   if (price.length > 0 && otherPrices.some((p) => !price.includes(p))) {
     checks.push({ field: "estimated_pricing", message: "The scope or deliverables mention a different amount. Check which is right." });
   }
+
+  for (const n of oddCommas(v.estimated_pricing)) checks.push({ field: "estimated_pricing", message: `The commas in ${n} look wrong. Check that no digit is missing.` });
 
   return { blockers, gaps, checks };
 }

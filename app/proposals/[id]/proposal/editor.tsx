@@ -32,7 +32,7 @@ type Undo = { section: SectionKey; before: string };
 /** The review in three lines. Every problem falls in exactly one. */
 const CHECKS: { label: string; fails: (issue: Issue) => boolean }[] = [
   { label: "Open gaps", fails: (i) => i.kind === "gap" },
-  { label: "Figures and dates", fails: (i) => i.kind === "figure" },
+  { label: "Figures, dates and names", fails: (i) => i.kind === "figure" },
   { label: "Quotes", fails: (i) => i.kind === "quote" },
 ];
 const NO_CONNECTION = "The connection dropped. If Claude was writing, it carries on without you, so wait a moment and reload.";

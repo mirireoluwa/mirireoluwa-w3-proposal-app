@@ -2,6 +2,8 @@
 
 Environment for tests 1 to 17: this app against a local copy of Supabase (its own Auth and API software, PostgreSQL 16), 28 Dec 2026.
 
+Tests 8 to 17 use a stand-in for Claude, so each failure can be produced on demand at no cost. They prove how the app reacts, not how well Claude writes. That needs runs with the real API.
+
 | # | Test | Expected | Actual | Result | Fix made |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Intake rules, 33 cases: missing fields, bad emails, 30 February, future date, TBD prices, no currency, fields that disagree | Each problem lands in the right group with a clear message | 33 of 33 | Pass | None |
@@ -54,8 +56,6 @@ Environment for tests 1 to 17: this app against a local copy of Supabase (its ow
 | 48 | The live site on a real iPhone | Every page readable | The proposals list squeezed company names to one letter per line beside a long price, and two filters were off the screen. Earlier phone checks missed it because the rows on screen then had short prices | Fail, then pass | Name and price each get the full width, and the filters wrap into two rows. The page checker now flags squashed text |
 | 49 | Every page at 320, 360 and 390 wide, using the samples with long names, long prices and Yoruba names | Every page readable | Also found: the title squeezed between the back arrow and the status, section buttons on a second line, an empty gap in Key numbers, "New proposal" shown twice, accents beside their letters in headings (ẹ́) | Fail, then pass | All five fixed |
 | 50 | Floating icon bar on phones and tablets: every link, the current page, the last button on a page, notes and proposal pages, screen reader names | Reaches every page, never covers the last button, and never competes with the action bar | The icon of the current page was white on white at first | Fail, then pass | Colour rule moved. The bar hides on notes and proposals, where the back arrow leads out |
-
-Tests 8 to 17 use a stand-in for Claude, so each failure can be produced on demand at no cost. They prove how the app reacts, not how well Claude writes. That needs runs with the real API.
 | 51 | Failure alert to an admin, on the local copy: a failed Claude request, five servers asking at once, the same problem again, an alert that can't be sent, 20 alerts in a day, people without a role, the app published before its database file | One email per problem an hour, no client's name in it, and the app never breaks because of an alert | As expected in 7 database tests and 1 browser test. Two of the new tests were wrong at first: one forgot that an unanswered alert is tried again, one counted problems from the run before | Fail, then pass | Both tests corrected. The alert code didn't change |
 | 52 | A result with thin evidence: "90% faster" from two projects, from one client, with no sample given, with 40 projects, as a goal, as a payment term, and once the proposal says how small the sample was | Fewer than 5 holds the proposal back until it says so, no sample is pointed out, and the rest pass | As expected in 17 rule tests and 1 browser test. While building it, "2 projects" was found to be refused as an invented number when the notes said "two projects" | Fail, then pass | Numbers written as words now back up digits. The fact check is new, and prompt v4 asks for the same, but v4 hasn't run on the real Claude yet |
 | 53 | Full run with both, on the local copy: 64 browser, 117 rule, PDF and email, 74 database tests | All pass | All passed | Pass | None |

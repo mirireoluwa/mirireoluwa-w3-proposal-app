@@ -70,7 +70,7 @@ export function enforceGaps(sections: Partial<Sections>, intake: Intake, materia
   return result;
 }
 
-const flat = (text: string) => text.toLowerCase().replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+export const flat = (text: string) => text.toLowerCase().replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 
 /** A quote counts only if those exact words are in the named material. */
 export const quoteIsReal = (fact: Fact, materials: Material[]) => {

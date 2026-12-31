@@ -1,8 +1,7 @@
 import { after } from "next/server";
 import { report, sendAlerts } from "@/lib/alerts";
 import { answer, problem, refuse } from "@/lib/api";
-import { checkText, MaterialError, readFile } from "@/lib/extract";
-import { cleanText } from "@/lib/proposal";
+import { MaterialError, readUpload } from "@/lib/extract";
 import { createClient } from "@/lib/supabase";
 import { log } from "@/lib/log";
 
@@ -14,12 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const refused = await refuse(request, id);
   if (refused) return refused;
   try {
-    const form = await request.formData().catch(() => { throw new MaterialError("That upload didn't arrive in one piece. Try again."); });
-    const file = form.get("file");
-    const isFile = file instanceof File && file.name !== "";
-    const text = checkText(isFile ? await readFile(file) : String(form.get("text") ?? ""));
-    const name = cleanText(isFile ? file.name : String(form.get("name") ?? "")).replace(/\s+/g, " ").slice(0, 160) || "Pasted notes";
-
+    const { name, text } = await readUpload(request);
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("add_material", { p_proposal_id: id, p_name: name, p_body: text });
     if (error) throw error;

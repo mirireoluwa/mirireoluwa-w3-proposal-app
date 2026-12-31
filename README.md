@@ -2,12 +2,12 @@
 
 A salesperson enters call notes, Claude drafts the proposal, a second person approves it, and only the approved version can reach the client.
 
-**Built so far:** sign-in with roles, intake form with checks, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague, a private client page, a PDF, the email to the client, notifications, an activity log, and an email to an admin when something breaks.
+**Built so far:** sign-in with roles, intake form with checks, filling the form from a document, supporting material, drafting with Claude, fact check, section edits and rewrites, version history, approval by a colleague, a private client page, a PDF, the email to the client, notifications, an activity log, and an email to an admin when something breaks.
 
 ## Try it
 Open **https://mirireoluwa-w3-proposal-app.netlify.app** with the demo sign-ins, which are shared privately with the graders. All clients in it are made up.
 
-1. As the salesperson, press **New proposal**, fill in the notes and press **Write the draft**.
+1. As the salesperson, press **New proposal**, fill in the notes or upload a document that has them, then press **Write the draft**.
 2. Fix what the panel lists, then submit it for review.
 3. As the approver, open it from the bell or the list and approve it. Nobody can approve their own.
 4. As the salesperson again, open the client's private link or download the PDF. Emails go only to addresses on an allowed list.
@@ -102,6 +102,7 @@ The app writes what it does to **`logs/app.log`**, one line each, and shows the 
 | `lib/intake.ts` | Intake fields and checks |
 | `lib/prompt.ts` | What Claude is told, and the form its answer must take |
 | `lib/claims.ts`, `lib/evidence.ts`, `lib/proposal.ts` | The check of Claude's text against the notes, and of results against the evidence behind them |
+| `lib/from-document.ts`, `lib/extract.ts` | Reading a document into the form, and the checks on what was read |
 | `lib/log.ts` | The log file |
 | `lib/alerts.ts` | The email to an admin when something breaks |
 | `app/proposals/` | List, form and the save action |

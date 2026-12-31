@@ -158,3 +158,18 @@ describe("who can do what", () => {
     expect((await call("sales", "add_material", { p_proposal_id: id, p_name: "a", p_body: "b" })).code).toBe("locked");
   });
 });
+
+describe("reading a document into the notes", () => {
+  const read = (who = "sales") => call(who, "start_ai_call", { p_proposal_id: id, p_purpose: "read", p_section: null, p_model: "claude-sonnet-5-6" });
+  it("records the cost, adds no version, and needs nothing filled in first", async () => {
+    const { call_id } = await read();
+    expect(await finish(call_id, null)).toMatchObject({ ok: true });
+    expect(await current()).toBeNull();
+    expect(sql(`select status || cost_usd from public.ai_calls where id = '${call_id}'`)).toMatch(/^ok0\.007/);
+  });
+  it("is refused for someone else's proposal, and while another request is running", async () => {
+    expect(await read("sales2")).toMatchObject({ ok: false });
+    await read();
+    expect(await read()).toMatchObject({ ok: false, code: "busy" });
+  });
+});

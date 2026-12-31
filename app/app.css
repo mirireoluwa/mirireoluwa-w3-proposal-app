@@ -429,6 +429,9 @@ html { scroll-padding-block: var(--layout-head) 8rem; }
 summary { min-height: var(--size-control); padding-block: var(--space-100); cursor: pointer; overflow-wrap: anywhere; }
 .field input[type="file"] { padding: var(--space-050); align-content: center; }
 ::file-selector-button { min-height: var(--size-control-compact); margin-right: var(--space-150); padding-inline: var(--space-150); border: 0; border-radius: var(--radius-small); background: var(--color-surface-sunken); color: var(--color-text); font: inherit; cursor: pointer; }
+.read-result { display: grid; justify-items: start; gap: var(--space-100); overflow-wrap: anywhere; }
+.read-result strong { font-weight: var(--font-weight-medium); }
+.read-result ul { display: grid; gap: var(--space-050); padding-left: var(--space-200); font-size: var(--font-size-compact); line-height: var(--line-height-compact); }
 .paste summary { display: inline-flex; align-items: center; min-height: var(--size-control-compact); padding: var(--space-025) var(--space-150); border: var(--border-width) solid var(--color-brand); border-radius: var(--radius-medium); font-size: var(--font-size-compact); line-height: var(--line-height-compact); font-weight: var(--font-weight-medium); transition: background var(--duration-fast), color var(--duration-fast); }
 .paste summary:hover { background: var(--color-brand); color: var(--color-text-on-brand); }
 .paste .stack { padding-top: var(--space-100); justify-items: start; }
@@ -487,8 +490,8 @@ mark.wrong { background: var(--color-wrong); }
 .tips .icon { height: var(--line-height-compact); }
 .progress-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-150); min-height: var(--size-icon); }
 .progress-list small { font: var(--font-size-compact) / var(--line-height-compact) var(--font-family-mono); }
-.progress-list a { text-decoration: none; }
-.progress-list li { margin-inline: calc(-1 * var(--space-100)); padding: var(--space-025) var(--space-100); border-radius: var(--radius-medium); }
+.progress-list a { padding-block: var(--space-025); text-decoration: none; }
+.progress-list li { margin-inline: calc(-1 * var(--space-100)); padding: 0 var(--space-100); border-radius: var(--radius-medium); }
 .progress-list li:hover:has(a) { background: var(--color-hover-on-tone); }
 .checks li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-100); }
 .checks small { font: var(--font-size-compact) / var(--line-height-compact) var(--font-family-mono); }

@@ -12,14 +12,14 @@ export type Answer<T> = { ok: true; value: T; usage: Usage } | { ok: false; fail
 
 const fail = (code: string, message: string, detail: string): Failure => ({ code, message, detail });
 
-export async function askClaude<T extends z.ZodType>(model: Model, schema: T, request: string): Promise<Answer<z.infer<T>>> {
+export async function askClaude<T extends z.ZodType>(model: Model, schema: T, request: string, system = SYSTEM): Promise<Answer<z.infer<T>>> {
   const started = Date.now();
   let usage: Usage | null = null;
   try {
     // One automatic retry, for overload and network errors. Netlify stops everything at 60s, so both tries together get 50.
     const client = new Anthropic({ apiKey: claudeKey(), maxRetries: 1, timeout: 45_000 });
     const reply = await client.messages.create({
-      model, max_tokens: 12_000, system: SYSTEM,
+      model, max_tokens: 12_000, system,
       messages: [{ role: "user", content: request }],
       output_config: { effort: "medium", format: zodOutputFormat(schema) },
     }, { signal: AbortSignal.timeout(50_000) });

@@ -1,5 +1,6 @@
 import "server-only";
 import { extractText, getDocumentProxy } from "unpdf";
+import { docxText, NotWord } from "./docx";
 import { cleanText } from "./proposal";
 
 export const MAX_FILE = 4 * 1024 * 1024;
@@ -26,13 +27,25 @@ export async function readFile(file: File): Promise<string> {
       throw new MaterialError(`${file.name} couldn't be opened. It may be damaged, so paste the text instead.`);
     }
   }
-  if (head.startsWith("PK")) throw new MaterialError("Word files aren't supported yet. Save it as a PDF, or paste the text.");
+  if (head.startsWith("PK")) {
+    try {
+      const text = docxText(bytes);
+      if (text.replace(/\s/g, "").length < 20) throw new MaterialError(`${file.name} has no readable text. If it's a picture of a page, paste the text instead.`);
+      return text;
+    } catch (error) {
+      if (error instanceof MaterialError) throw error;
+      if (error instanceof NotWord) throw new MaterialError(`${file.name} isn't a Word document. Save it as a PDF, or paste the text.`);
+      throw new MaterialError(`${file.name} couldn't be opened. It may be damaged, so paste the text instead.`);
+    }
+  }
+  // The older .doc format, and Word files locked with a password.
+  if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new MaterialError(`${file.name} is an older or locked Word file. Save it as .docx or PDF without a password.`);
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     if (text.includes("\u0000")) throw new Error("binary");
     return text;
   } catch {
-    throw new MaterialError(`${file.name} isn't a PDF or a text file.`);
+    throw new MaterialError(`${file.name} isn't a PDF, Word or text file.`);
   }
 }
 
@@ -43,4 +56,14 @@ export function checkText(raw: string): string {
     throw new MaterialError(`That's ${text.length.toLocaleString("en-GB")} characters, and the limit is ${MAX_TEXT.toLocaleString("en-GB")}. Paste only the part that matters.`);
   }
   return text;
+}
+
+/** What a person uploaded or pasted, as a name and plain text. */
+export async function readUpload(request: Request): Promise<{ name: string; text: string }> {
+  const form = await request.formData().catch(() => { throw new MaterialError("That upload didn't arrive in one piece. Try again."); });
+  const file = form.get("file");
+  const isFile = file instanceof File && file.name !== "";
+  const text = checkText(isFile ? await readFile(file) : String(form.get("text") ?? ""));
+  const name = cleanText(isFile ? file.name : String(form.get("name") ?? "")).replace(/\s+/g, " ").slice(0, 160) || "Pasted notes";
+  return { name, text };
 }

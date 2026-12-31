@@ -7,8 +7,10 @@ import { Spinner, Tick } from "@/components/motion";
 import { Icon } from "@/components/icon";
 import { ProposalHead } from "@/components/proposal-head";
 import { checkIntake, FIELDS, type FieldKey, type Finding, type Intake } from "@/lib/intake";
+import type { Found } from "@/lib/from-document";
 import type { Material } from "@/lib/proposal";
 import { saveIntake, type Twin } from "./actions";
+import { FillFromDocument } from "./fill-from-document";
 import { Materials } from "./materials";
 import { GROUPS, NotesGuide } from "./notes-guide";
 
@@ -37,6 +39,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
   const [twin, setTwin] = useState<Twin | null>(props.twin ?? null);
   const [savedId, setSavedId] = useState(props.id);
   const [leaving, setLeaving] = useState(false);
+  const [sources, setSources] = useState<Partial<Record<FieldKey, Found>>>({});   // the words a field was filled from
   const router = useRouter();
 
   // Refs, not state: the save loop must always see the latest text and version.
@@ -97,13 +100,34 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
     if (!STOPPED.includes(save)) void flush();
   }
 
+  /** Everything typed so far is saved, and there is a proposal to attach a document's reading to. */
+  async function settled() {
+    if (!row.current.id) dirty.current = true;
+    await flush();
+    while (busy.current) await new Promise((done) => setTimeout(done, 100));
+    return dirty.current ? null : row.current.id;
+  }
+
+  /** Only fields that are blank right now. Anything typed while Claude was reading stays. */
+  function apply(found: Found[]) {
+    const filled = found.filter((f) => !latest.current[f.key].trim());
+    for (const f of filled) change(f.key, f.value);
+    setSources((old) => ({ ...old, ...Object.fromEntries(filled.map((f) => [f.key, f])) }));
+    setTouched((old) => new Set([...old, ...filled.map((f) => f.key)]));
+    return { filled, kept: found.filter((f) => !filled.includes(f)).map((f) => f.key) };
+  }
+  /** Clears what the document filled in, except where the person has changed it since. */
+  function undo(found: Found[]) {
+    const same = found.filter((f) => latest.current[f.key] === f.value);
+    for (const f of same) change(f.key, "");
+    setTouched((old) => new Set([...old].filter((key) => !same.some((f) => f.key === key))));
+  }
+
   async function next() {
     // The proposal page reads the notes from the database, so the last edits go there first.
     // Leaving the last field has usually started a save already. Wait for that one instead of ignoring the click.
     setLeaving(true);
-    await flush();
-    while (busy.current) await new Promise((done) => setTimeout(done, 100));
-    if (!dirty.current && row.current.id) router.push(`/proposals/${row.current.id}/proposal`);
+    if (await settled()) router.push(`/proposals/${row.current.id}/proposal`);
     else setLeaving(false);
   }
 
@@ -125,6 +149,7 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
       )}
       <div className="split">
         <div className="split-main">
+        <FillFromDocument ready={settled} stopped={STOPPED.includes(save)} open={FIELDS.some((f) => !fields[f.key].trim())} apply={apply} undo={undo} />
         <form className="form" onSubmit={(e) => e.preventDefault()}>
           {GROUPS.map((group) => (
             <section key={group.id} aria-labelledby={`group-${group.id}`} className="panel form-group">
@@ -134,7 +159,8 @@ export function IntakeForm(props: { clientKey: string; id: string | null; versio
               <div className="fields">
               {FIELDS.filter((f) => f.group === group.id).map((f) => {
                 const error = errorFor(f.key);
-                const hint = HINTS[f.key];
+                const source = sources[f.key]?.value === fields[f.key] ? sources[f.key] : undefined;
+                const hint = !source ? HINTS[f.key] : source.quote === source.value ? "From the document" : `From the document: “${source.quote}”`;
                 const left = f.max - fields[f.key].length;
                 const shared = {
                   id: f.key, name: f.key, value: fields[f.key], maxLength: f.key === "date_of_call" ? undefined : f.max,

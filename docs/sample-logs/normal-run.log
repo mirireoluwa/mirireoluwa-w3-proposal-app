@@ -1,0 +1,15 @@
+2026-12-31 14:42:49 WAT  INFO   app.started  node=v22.24.0 mode=development model=claude-sonnet-5-6 email=true alerts=false
+2026-12-31 14:42:54 WAT  INFO   signin.ok  user=88368c83-143e-46a9-98b3-b37ba9e0d1bd role=salesperson
+2026-12-31 14:42:56 WAT  INFO   signin.ok  user=d4e6107d-e786-4dd8-a0c5-f9fdb193974b role=approver
+2026-12-31 14:42:58 WAT  INFO   notes.saved  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 save=2 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:42:58 WAT  INFO   notes.saved  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 save=3 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:42:58 WAT  INFO   notes.saved  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 save=4 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:00 WAT  INFO   claude.asked  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 call=754a88ac-e691-4f2b-af11-c8763e4e52d2 purpose=draft model=claude-sonnet-5-6
+2026-12-31 14:43:01 WAT  INFO   claude.answered  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 call=754a88ac-e691-4f2b-af11-c8763e4e52d2 purpose=draft tokens_in=1500 tokens_out=900 cost_usd=0.0120 ms=316 facts=0 questions=1
+2026-12-31 14:43:01 WAT  INFO   draft.saved  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 call=754a88ac-e691-4f2b-af11-c8763e4e52d2 purpose=draft version=1
+2026-12-31 14:43:02 WAT  INFO   submit_for_review.ok  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:03 WAT  INFO   decide_review.ok  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 decision=approved user=d4e6107d-e786-4dd8-a0c5-f9fdb193974b
+2026-12-31 14:43:05 WAT  INFO   email.sent  proposal=abb48821-64d9-4f09-8a38-2385b9a18774 delivery=42878577-6825-48c6-ac98-119e12407e4d
+2026-12-31 14:43:08 WAT  INFO   client_link.opened
+2026-12-31 14:43:09 WAT  INFO   client_link.opened
+2026-12-31 14:43:09 WAT  INFO   pdf.made  bytes=14203 ms=54

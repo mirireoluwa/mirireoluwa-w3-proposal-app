@@ -8,6 +8,7 @@ import { checkIntake, toIntake } from "@/lib/intake";
 import { buildRequest, DraftSchema, questionsFor, RewriteSchema, WRITTEN } from "@/lib/prompt";
 import { cleanText, enforceGaps, NEXT_STEPS, type Fact, type Material, type Sections } from "@/lib/proposal";
 import { createClient } from "@/lib/supabase";
+import { log } from "@/lib/log";
 
 /** Long enough for a slow answer and one retry. */
 export const maxDuration = 60;
@@ -30,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     model = claudeModel();
     claudeKey();                                  // a missing key fails here, before anything is claimed
   } catch (error) {
-    console.error("claude setup", error);
+    log.error("claude.setup", error, { proposal: id });
     await report(supabase, "drafting", explain(error).message, error, id);
     return answer(503, explain(error).message);
   }
@@ -40,20 +41,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     p_proposal_id: id, p_purpose: section ? "rewrite" : "draft", p_section: section ?? null, p_model: model,
   });
   if (startError) {
-    console.error("start_ai_call", startError);
+    log.error("claude.start_failed", startError, { proposal: id });
     await report(supabase, "drafting", "A Claude request couldn't be started.", startError, id);
     return answer(500, "The request couldn't be started. Nothing was changed. Try again.");
   }
-  if (!started.ok) return answer(409, problem(started.code));
+  if (!started.ok) {
+    log.warn("claude.not_started", { proposal: id, code: started.code });
+    return answer(409, problem(started.code));
+  }
+  const call = { proposal: id, call: started.call_id, purpose: section ? "rewrite" : "draft", section };
+  log.info("claude.asked", { ...call, model });
 
   /** 3. Record how it went. */
   const finish = async (result: { sections?: object; facts?: Fact[]; questions?: string[]; usage: Usage | null; failure?: Failure }) => {
+    const spent = { tokens_in: result.usage?.input_tokens, tokens_out: result.usage?.output_tokens, cost_usd: result.usage?.cost_usd.toFixed(4), ms: result.usage?.duration_ms };
+    if (result.failure) log.warn("claude.failed", { ...call, code: result.failure.code, ...spent, problem: result.failure.detail || result.failure.message });
+    else log.info("claude.answered", { ...call, ...spent, facts: result.facts?.length, questions: result.questions?.length });
     const { data, error } = await supabase.rpc("finish_ai_call", {
       p_call_id: started.call_id, p_sections: result.sections ?? null, p_facts: result.facts ?? [], p_questions: result.questions ?? [],
       p_usage: result.usage ?? {}, p_error_code: result.failure?.code ?? null, p_message: result.failure?.message ?? null, p_detail: result.failure?.detail ?? null,
     });
     if (error) {
-      console.error("finish_ai_call", started.call_id, error);
+      log.error("claude.save_failed", error, call);
       await report(supabase, "drafting", "The result of a Claude request couldn't be saved.", error, id);
     }
     return error ? null : data;
@@ -99,9 +108,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return answer(500, message);
     }
     if (!saved.ok) return answer(409, problem(saved.code));
+    log.info("draft.saved", { ...call, version: saved.number });
     return Response.json({ ok: true, number: saved.number });
   } catch (error) {
-    console.error("writing failed", error);
+    log.error("claude.broke", error, call);
     const failure = explain(error);
     await finish({ usage, failure });
     return answer(500, failure.message);

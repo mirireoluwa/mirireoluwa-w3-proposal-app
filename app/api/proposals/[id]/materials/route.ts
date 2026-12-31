@@ -4,6 +4,7 @@ import { answer, problem, refuse } from "@/lib/api";
 import { checkText, MaterialError, readFile } from "@/lib/extract";
 import { cleanText } from "@/lib/proposal";
 import { createClient } from "@/lib/supabase";
+import { log } from "@/lib/log";
 
 export const maxDuration = 60;
 
@@ -22,10 +23,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("add_material", { p_proposal_id: id, p_name: name, p_body: text });
     if (error) throw error;
+    log.info(data.ok ? "material.added" : "material.refused", { proposal: id, characters: text.length, code: data.code });
     return data.ok ? Response.json({ ok: true }) : answer(409, problem(data.code));
   } catch (error) {
-    if (error instanceof MaterialError) return answer(422, error.message);
-    console.error("adding material failed", error);
+    if (error instanceof MaterialError) {
+      log.warn("material.unreadable", { proposal: id, problem: error.message });
+      return answer(422, error.message);
+    }
+    log.error("material.broke", error, { proposal: id });
     after(async () => {
       const supabase = await createClient();
       await report(supabase, "material", "Supporting material couldn't be added.", error, id);

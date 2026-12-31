@@ -5,6 +5,7 @@ import { z } from "zod";
 import { report, sendAlerts } from "@/lib/alerts";
 import { FIELDS, isRealDate, type Intake } from "@/lib/intake";
 import { createClient } from "@/lib/supabase";
+import { log } from "@/lib/log";
 
 const Input = z.object({
   clientKey: z.uuid(),
@@ -37,9 +38,12 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
     });
     if (error) throw error;
     if (!data.ok) {
+      log.warn("notes.not_saved", { proposal: id, code: data.code });
       const known = ["stale", "locked", "not_allowed"] as const;
       return { ok: false, code: known.find((c) => c === data.code) ?? "failed" };
     }
+
+    log.info("notes.saved", { proposal: data.id, save: data.lock_version, user: auth.claims.sub });
 
     // Same client and call already written up? Warn, but let the person decide.
     let twin: Twin | null = null;
@@ -57,7 +61,7 @@ export async function saveIntake(input: { clientKey: string; id: string | null; 
     revalidatePath("/proposals", "layout");
     return { ok: true, id: data.id, version: data.lock_version, twin };
   } catch (error) {
-    console.error("saving intake failed", error);
+    log.error("notes.broke", error, { proposal: id });
     after(async () => {
       const supabase = await createClient();
       await report(supabase, "intake", "The notes for a proposal couldn't be saved.", error, id);

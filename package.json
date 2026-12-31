@@ -11,7 +11,8 @@
     "test:db": "vitest run --config vitest.db.config.mts",
     "stack": "bash dev/local-stack.sh",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "setup-sql": "node scripts/build-setup-sql.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -37,5 +38,8 @@
     "eslint-config-next": "16.5.3",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { patientFetch } from "./patient-fetch";
 import { supabaseKey, supabaseUrl } from "./env";
 
 /**
@@ -10,6 +11,7 @@ import { supabaseKey, supabaseUrl } from "./env";
 export async function createClient() {
   const store = await cookies();
   return createServerClient(supabaseUrl(), supabaseKey(), {
+    global: { fetch: patientFetch },
     cookieOptions: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" },
     cookies: {
       getAll: () => store.getAll(),

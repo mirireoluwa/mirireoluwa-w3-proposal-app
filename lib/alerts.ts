@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { alertEmail, type Problem } from "./email";
 import { alertTo, appUrl } from "./env";
 import { sendMail, type Outcome } from "./mail";
+import { log } from "./log";
 
 type Step = "drafting" | "delivery" | "review" | "material" | "intake" | "client_link" | "editing";
 
@@ -15,7 +16,7 @@ async function emailDirectly(step: Step, message: string) {
   TOLD.set(message, Date.now());
   const problem = { id: null, step, message, at: new Date().toISOString(), proposal_id: null };
   const result = await sendMail({ id: randomUUID(), to, ...alertEmail([problem], appUrl()) });
-  if (result.outcome !== "sent") console.error("alert email", result.reason, result.detail);
+  if (result.outcome !== "sent") log.warn("alert.not_sent", { problem: result.detail ?? result.reason });
 }
 
 /** Writes a problem in Activity that the database can't see by itself. Never throws: it runs while something else is already wrong. */
@@ -25,10 +26,10 @@ export async function report(supabase: SupabaseClient, step: Step, message: stri
     const detail = [p?.code ?? p?.name, p?.message].filter(Boolean).join(" · ").slice(0, 2000);
     const { error } = await supabase.rpc("report_problem", { p_proposal_id: proposal, p_step: step, p_message: message, p_detail: detail });
     if (!error) return;
-    console.error("report_problem", error);
+    log.error("activity.not_written", error);
     await emailDirectly(step, message);
   } catch (error) {
-    console.error("report_problem", error);
+    log.error("activity.not_written", error);
   }
 }
 
@@ -38,7 +39,7 @@ export async function sendAlerts(supabase: SupabaseClient) {
   if (!to) return;
   try {
     const { data, error } = await supabase.rpc("claim_alerts");
-    if (error) return console.error("claim_alerts", error);
+    if (error) return log.error("alert.broke", error);
     const problems = data as Problem[];
     if (problems.length === 0) return;
     let result: Outcome;
@@ -47,10 +48,10 @@ export async function sendAlerts(supabase: SupabaseClient) {
     } catch (failure) {
       result = { outcome: "failed", reason: failure instanceof Error ? failure.message : "Unknown reason." };
     }
-    if (result.outcome !== "sent") console.error("alert email", result.reason, result.detail);
+    if (result.outcome !== "sent") log.warn("alert.not_sent", { problem: result.detail ?? result.reason });
     const done = await supabase.rpc("finish_alerts", { p_ids: problems.map((p) => p.id), p_sent: result.outcome === "sent", p_reason: result.reason });
-    if (done.error) console.error("finish_alerts", done.error);
+    if (done.error) log.error("alert.broke", done.error);
   } catch (error) {
-    console.error("sendAlerts", error);
+    log.error("alert.broke", error);
   }
 }

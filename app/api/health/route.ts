@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { alertTo, appUrl, claudeKey, claudeModel, mailAllowed, mailSettings, supabaseKey, supabaseUrl } from "@/lib/env";
 import { loadFonts } from "@/lib/pdf/fonts";
+import { log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET() {
     // How long the trip to the database takes, to check that the two sit close together.
     return NextResponse.json({ ok: true, database_ms: Date.now() - start, settings: settings(), address: appUrl() });
   } catch (error) {
-    console.error("health check failed", error);
+    log.error("health.failed", error);
     return NextResponse.json({ ok: false, problem: "database_unreachable" }, { status: 503 });
   }
 }

@@ -12,6 +12,7 @@ import { pdfProblem, renderPdf } from "@/lib/pdf/render";
 import { cleanText, isSection, MAX_SECTION, type Sections } from "@/lib/proposal";
 import type { ClientProposal } from "@/lib/share";
 import { createClient } from "@/lib/supabase";
+import { log } from "@/lib/log";
 
 type Result = { ok: true } | { ok: false; message: string };
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadProposal>>>;
@@ -28,26 +29,35 @@ const tell = (step: Parameters<typeof report>[1], message: string, error: unknow
 
 /** `messages` replaces the usual wording for some answers. `check` runs first and can refuse, or add what it checked. */
 async function run(name: string, args: Record<string, unknown>, { messages = {}, check }: Extra = {}): Promise<Result> {
+  const who: Record<string, string | undefined> = { proposal: String(args.p_proposal_id), decision: args.p_decision as string | undefined };
   try {
     if (!Id.safeParse(args.p_proposal_id).success) return { ok: false, message: problem("not_found") };
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getClaims();
     if (!auth) return { ok: false, message: "You've been signed out. Sign in again in a new tab, then try again." };
+    who.user = auth.claims.sub;
     let checked = {};
     if (check) {
       const proposal = await loadProposal(supabase, String(args.p_proposal_id));
       if (!proposal) return { ok: false, message: problem("not_found") };
       const answer = await check(proposal);
-      if (typeof answer === "string") return { ok: false, message: answer };
+      if (typeof answer === "string") {
+        log.warn(`${name}.refused`, { ...who, problem: answer });
+        return { ok: false, message: answer };
+      }
       checked = answer;
     }
     const { data, error } = await supabase.rpc(name, { ...args, ...checked });
     if (error) throw error;
-    if (!data.ok) return { ok: false, message: messages[data.code] ?? problem(data.code) };
+    if (!data.ok) {
+      log.warn(`${name}.refused`, { ...who, code: data.code });
+      return { ok: false, message: messages[data.code] ?? problem(data.code) };
+    }
+    log.info(`${name}.ok`, who);
     revalidatePath("/proposals", "layout");
     return { ok: true };
   } catch (error) {
-    console.error(`${name} failed`, error);
+    log.error(`${name}.broke`, error, who);
     tell(STEP[name as keyof typeof STEP] ?? "review", "A change to a proposal couldn't be saved.", error, String(args.p_proposal_id));
     return { ok: false, message: "That wasn't saved. Try again." };
   }
@@ -120,7 +130,7 @@ async function clientReady({ row, version }: Loaded): Promise<string | Record<st
     if (wrong) return wrong;
     await renderPdf(view);
   } catch (error) {
-    console.error("The PDF check failed", error);
+    log.error("pdf.broke", error, { proposal: row.id });
     tell("client_link", "The PDF of an approved proposal couldn't be made.", error, row.id);
     return problem("bad_pdf");
   }
@@ -145,16 +155,24 @@ export async function sendToClient(id: string, fingerprint: string): Promise<Res
     if (!proposal) return { ok: false, message: problem("not_found") };
     mailSettings();                               // a missing setting stops here, by name
     if (!mayEmail(proposal.row.client_email, mailAllowed())) {
+      log.warn("email.refused", { proposal: id, code: "not_on_list" });
       return { ok: false, message: "This test version only emails addresses on its list, and this one isn't there. Copy the client link instead." };
     }
     const ready = await clientReady(proposal);
-    if (typeof ready === "string") return { ok: false, message: ready };
+    if (typeof ready === "string") {
+      log.warn("email.refused", { proposal: id, problem: ready });
+      return { ok: false, message: ready };
+    }
 
     const { data: claim, error } = await supabase.rpc("start_delivery", { p_proposal_id: id, p_fingerprint: fingerprint });
     if (error) throw error;
+    if (!claim.ok) log.warn("email.refused", { proposal: id, code: claim.code });
     if (!claim.ok) return { ok: false, message: claim.code === "stale" ? "This proposal changed since you opened it. Reload and look again before you send it." : problem(claim.code) };
     claimed = true;
     const result: Outcome = await sendMail({ id: claim.delivery_id, to: claim.client_email, ...clientEmail(claim, `${appUrl()}/p/${claim.token}`) });
+
+    if (result.outcome === "sent") log.info("email.sent", { proposal: id, delivery: claim.delivery_id });
+    else log.warn(`email.${result.outcome}`, { proposal: id, delivery: claim.delivery_id, problem: result.detail ?? result.reason });
 
     // If this can't be written down, the proposal becomes "not confirmed" after two minutes. It is never sent again by itself.
     const answer = { p_delivery_id: claim.delivery_id, p_outcome: result.outcome, p_reason: result.reason, p_detail: result.detail ?? null };
@@ -164,7 +182,7 @@ export async function sendToClient(id: string, fingerprint: string): Promise<Res
     revalidatePath("/proposals", "layout");
     return { ok: true };                          // sent or not, the page now says which
   } catch (error) {
-    console.error("sendToClient failed", error);
+    log.error("email.broke", error, { proposal: id, may_have_left: claimed });
     tell("delivery", claimed ? "An email may have gone out, but the app couldn't record it." : error instanceof SetupError ? `Email isn't set up. ${error.message}` : "An email to a client couldn't be started.", error, id);
     if (claimed) {
       revalidatePath("/proposals", "layout");

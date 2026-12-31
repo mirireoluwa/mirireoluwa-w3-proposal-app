@@ -125,7 +125,7 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   // An old bookmark, or a list that got shorter: the page no longer exists. If something else is wrong, the first page says so.
   if (page > 1 && (error || data?.length === 0)) redirect(pageAt(1));
   const failed = error ?? accepted.error ?? ready?.error ?? returned?.error ?? counts.find((c) => c.error)?.error;
-  if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
+  if (failed || !data) throw new Error(`Listing proposals failed: ${[failed?.code, failed?.message].filter(Boolean).join(" ") || "the database didn't answer"}`);
   const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
   const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
   const now = new Date();

@@ -46,3 +46,6 @@ next-env.d.ts
 .design-review/
 test-results/
 /dev/.stack/
+
+# what the app writes while it runs (samples are in docs/sample-logs)
+/logs/

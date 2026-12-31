@@ -1,0 +1,29 @@
+2026-12-31 14:43:10 WAT  WARN   signin.refused  code=invalid_credentials status=400
+2026-12-31 14:43:12 WAT  WARN   signin.refused  code=no_role user=94ebf971-6860-4ef3-8312-88c692ffcf82
+2026-12-31 14:43:14 WAT  INFO   notes.saved  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc save=2 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:14 WAT  INFO   notes.saved  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc save=3 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:14 WAT  INFO   notes.saved  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc save=4 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:14 WAT  INFO   notes.saved  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc save=5 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:15 WAT  INFO   claude.asked  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc call=c1fd1492-36f9-4742-bf62-a1a853f7a3bd purpose=draft model=claude-sonnet-5-6
+2026-12-31 14:43:16 WAT  WARN   claude.failed  proposal=85bca7fc-4b0a-4c1c-8931-7e6c24e345dc call=c1fd1492-36f9-4742-bf62-a1a853f7a3bd purpose=draft code=overloaded problem="OverloadedError: 529 Overloaded (request_id: req_fake, path: /v1/messages, type: overloaded_error)"
+2026-12-31 14:43:19 WAT  INFO   notes.saved  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f save=2 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:19 WAT  INFO   notes.saved  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f save=3 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:19 WAT  INFO   notes.saved  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f save=4 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:19 WAT  INFO   notes.saved  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f save=5 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:20 WAT  INFO   claude.asked  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f call=8c1606bd-1307-4122-ae84-ad1bc3d56966 purpose=draft model=claude-sonnet-5-6
+2026-12-31 14:43:20 WAT  WARN   claude.failed  proposal=5558daf6-61e5-4948-9ace-fef9f989ab5f call=8c1606bd-1307-4122-ae84-ad1bc3d56966 purpose=draft code=key_rejected problem="AuthenticationError: 401 invalid x-api-key (request_id: req_fake, path: /v1/messages, type: authentication_error)"
+2026-12-31 14:43:23 WAT  INFO   client_link.refused
+2026-12-31 14:43:24 WAT  INFO   notes.saved  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 save=2 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:24 WAT  INFO   notes.saved  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 save=3 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:24 WAT  INFO   notes.saved  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 save=4 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:24 WAT  INFO   notes.saved  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 save=5 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:25 WAT  INFO   claude.asked  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 call=5637b6cc-90dd-4ed0-a47c-d17ff2823203 purpose=draft model=claude-sonnet-5-6
+2026-12-31 14:43:26 WAT  INFO   claude.answered  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 call=5637b6cc-90dd-4ed0-a47c-d17ff2823203 purpose=draft tokens_in=1500 tokens_out=900 cost_usd=0.0120 ms=308 facts=0 questions=1
+2026-12-31 14:43:26 WAT  INFO   draft.saved  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 call=5637b6cc-90dd-4ed0-a47c-d17ff2823203 purpose=draft version=1
+2026-12-31 14:43:26 WAT  INFO   submit_for_review.ok  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 user=88368c83-143e-46a9-98b3-b37ba9e0d1bd
+2026-12-31 14:43:28 WAT  INFO   decide_review.ok  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 decision=approved user=d4e6107d-e786-4dd8-a0c5-f9fdb193974b
+2026-12-31 14:43:30 WAT  WARN   email.failed  proposal=148bb15a-1ba1-4dd9-a4d0-bab38293e8e7 delivery=f490c328-c6d3-4f46-8706-1f3464d839c7 problem="EENVELOPE · 550 5.1.1 No such user"
+2026-12-31 14:43:32 WAT  ERROR  request.broke  method=GET path=/proposals route=/proposals type=Error problem="Listing proposals failed: the database didn't answer"
+2026-12-31 14:43:32 WAT  ERROR  notifications.settle_failed  problem="No reason was given. The service it called may be down."
+2026-12-31 14:43:32 WAT  ERROR  notifications.remind_failed  problem="No reason was given. The service it called may be down."
+2026-12-31 14:43:32 WAT  ERROR  notifications.load_failed  problem="No reason was given. The service it called may be down."

@@ -13,6 +13,7 @@ import { quoteIsReal, SECTIONS, type Fact, type Sections } from "@/lib/proposal"
 import { requireMember } from "@/lib/session";
 import { type Outcome, type Status } from "@/lib/status";
 import { createClient } from "@/lib/supabase";
+import { writtenBy, type ClaudeStep } from "@/lib/written-by";
 import { ProposalEditor, type VersionRow } from "./editor";
 import type { ReviewStep } from "./review-panel";
 
@@ -44,15 +45,16 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
   if (!z.uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [proposal, versions, calls, reviews, shares, deliveries] = await Promise.all([
+  const [proposal, versions, claude, calls, reviews, shares, deliveries] = await Promise.all([
     loadProposal(supabase, id),
     supabase.from("proposal_versions").select("number, kind, changed, created_at").eq("proposal_id", id).order("number", { ascending: false }).limit(50),
+    supabase.from("proposal_versions").select("kind, changed, sections").eq("proposal_id", id).in("kind", ["draft", "rewrite"]).order("number", { ascending: false }).limit(200),
     supabase.from("ai_calls").select("section, started_at").eq("proposal_id", id).eq("status", "running").limit(1),
     supabase.from("reviews").select("id, version_number, action, comment, notes, actor_id, actor_email, created_at").eq("proposal_id", id).order("id", { ascending: false }).limit(50),
     supabase.from("shares").select("token, fingerprint, expires_at").eq("proposal_id", id).is("closed_at", null).gt("expires_at", new Date().toISOString()).maybeSingle(),
     supabase.from("deliveries").select("recipient, status, reason, started_at, finished_at").eq("proposal_id", id).order("started_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const failed = versions.error ?? calls.error ?? reviews.error ?? shares.error ?? deliveries.error;
+  const failed = versions.error ?? claude.error ?? calls.error ?? reviews.error ?? shares.error ?? deliveries.error;
   if (failed) throw new Error(`Opening proposal text failed: ${failed.code} ${failed.message}`);
   if (!proposal) notFound();
   const { row, intake, materials, version, review } = proposal;
@@ -101,6 +103,7 @@ export default async function ProposalTextPage({ params }: { params: Promise<{ i
         running={Boolean(call && Date.now() - new Date(call.started_at).getTime() < STALE_CALL)}
         version={version && review ? {
           number: version.number,
+          by: writtenBy(version.sections as Sections, (claude.data ?? []) as ClaudeStep[]),
           cost: spend?.cost_usd != null ? [modelName(spend.model), `${Math.round((spend.duration_ms ?? 0) / 1000)} seconds`, `$${spend.cost_usd.toFixed(4)}`] : [],
           sections: version.sections as Sections, questions: version.questions as string[],
           facts: facts.map((f) => ({ ...f, real: quoteIsReal(f, materials) })),

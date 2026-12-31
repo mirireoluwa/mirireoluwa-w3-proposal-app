@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 const MAX = 4 * 1024 * 1024;
 /** The answer of a route that takes a document, or a clear reason when the answer isn't ours (a host refusing a big file). */
@@ -27,6 +27,10 @@ export function Upload({ id, label, hint, busy, named, button, send, problem }: 
     // Emptied, so the same file can be chosen again after it is fixed.
     if (picker.current) picker.current.value = "";
   }
+  // On a slow connection a file can be chosen before the page is ready to notice. Pick it up once it is.
+  const catchUp = useEffectEvent(() => { void choose(picker.current?.files?.[0]); });
+  useEffect(() => { catchUp(); }, []);
+
   async function paste() {
     const form = new FormData();
     form.set("name", name);

@@ -13,7 +13,7 @@ import { approve, askForChanges, closeClientLink, makeClientLink, recordOutcome,
 import { ReviewPanel, type Asked, type ReviewStep } from "./review-panel";
 
 export type VersionRow = { number: number; what: string; when: string };
-type Version = { number: number; cost: string[]; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
+type Version = { number: number; by: string; cost: string[]; sections: Sections; facts: (Fact & { real: boolean })[]; questions: string[]; review: Review };
 type Props = {
   warning: string; warn: (message: string) => void;
   id: string; status: Status; mine: boolean; canEdit: boolean; ready: boolean; running: boolean; version: Version | null; history: VersionRow[];
@@ -296,6 +296,7 @@ function Editor({ warning, warn, id, status, mine, canEdit, decide, ready, runni
         )}
         <section className="panel" aria-labelledby="behind-title">
           <h2 id="behind-title">Behind this draft</h2>
+          <p>{version.by}</p>
           {facts.length > 0 && (
             <details>
               <summary>Facts from your material ({facts.length})</summary>

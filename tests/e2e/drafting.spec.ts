@@ -54,6 +54,7 @@ test("invented figures are caught, and fixing them clears the list", async ({ pa
   await page.getByRole("textbox", { name: "Introduction" }).fill("Thank you for your time.");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "2 to fix before review" })).toBeVisible();
+  await expect(page.getByText("Drafted by Claude, 1 section edited by hand.")).toBeVisible();
   await page.getByRole("button", { name: "Edit Pricing" }).click();
   await page.getByRole("textbox", { name: "Pricing" }).fill("The cost is ₦4.5m.");
   await page.getByRole("button", { name: "Save" }).click();
@@ -84,6 +85,7 @@ test("rewriting one section leaves the others alone and can be undone", async ({
   expect(await section(page, "Timeline").textContent()).toBe(before);
   await page.getByRole("button", { name: "Put the old text back" }).click();
   await expect(section(page, "Introduction")).toContainText("Thank you for speaking with us");
+  await expect(page.getByText("Written by Claude, with no edits by hand.")).toBeVisible();
   await page.getByText("Earlier versions (2)").click();
   await page.getByRole("button", { name: "Bring back version 2" }).click();
   await expect(section(page, "Introduction")).toContainText("Rewritten: Make it warmer");

@@ -105,3 +105,17 @@ test("documents that can't be used say why and change nothing", async ({ page })
   await upload(page).setInputFiles(file("The weather was nice in Ibadan today and nothing was agreed."));
   await expect(panel(page).getByRole("status")).toContainText("Nothing new to fill in from call notes.txt.");
 });
+
+test("a file chosen before a slow page is ready is still read", async ({ page }) => {
+  await open(page);
+  // The page's code waits, so the box is there but nothing is listening yet.
+  let go = () => {};
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route("**/_next/static/**/*.js", async (route) => { await held; await route.continue(); });
+  await page.reload({ waitUntil: "commit" });
+  await upload(page).setInputFiles(file(asText(lines())));
+  await page.waitForTimeout(300);
+  await expect(page.getByLabel("Company name")).toHaveValue("");
+  go();
+  await expect(panel(page).getByRole("status")).toContainText("11 fields filled");
+});

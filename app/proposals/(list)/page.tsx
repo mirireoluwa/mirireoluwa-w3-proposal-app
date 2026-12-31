@@ -25,6 +25,8 @@ const NEXT: Record<Role, { key: string; title: string }[]> = {
   approver: [{ key: "review", title: "Waiting for you" }, { key: "approved", title: "Approved, not sent" }],
   admin: [{ key: "writing", title: "Being written longest" }, { key: "review", title: "Waiting for review" }],
 };
+/** What the salesperson can send now, or send again. */
+const READY: Status[] = ["approved", "send_failed"];
 const daysSince = (iso: string, now: Date) => Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
 /** Once a proposal has been submitted, people come for its text, not the notes behind it. */
 const openAt = (p: { id: string; status: string }) => `/proposals/${p.id}${p.status === "draft" ? "" : "/proposal"}`;
@@ -56,6 +58,30 @@ type Direction = "asc" | "desc";
 const cleanSearch = (value: unknown) =>
   typeof value === "string" ? value.replace(/[^\p{L}\p{M}\p{N}\s&'’.-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "";
 
+type Item = { id: string; company_name: string; client_name: string; status: string; updated_at: string };
+
+/** A short list of proposals and how long each has waited. A status is named only when it isn't the usual one. */
+function NextPanel({ id, title, tone, items, count, usual, empty, now }: { id: string; title: string; tone: string; items: Item[]; count: number; usual: Status; empty?: string; now: Date }) {
+  return (
+    <section className="panel" data-tone={tone} aria-labelledby={`next-${id}`}>
+      <div className="panel-head"><h2 id={`next-${id}`}>{title}</h2>{items.length > 0 && <p className="eyebrow">{items.length} of {count}</p>}</div>
+      {items.length === 0 ? <p>{empty}</p> : (
+        <ol className="numbered">
+          {items.map((p) => (
+            <li key={p.id}>
+              <Link href={openAt(p)}>
+                <strong>{p.company_name || "Company not entered"}</strong><Icon name="right" />
+                <span>{[p.client_name, p.status !== usual && STATUS[p.status as Status].label, age(p.updated_at, now)].filter(Boolean).join(" · ")}</span>
+                <LinkPending />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 type Search = Promise<{ stage?: string | string[]; q?: string | string[]; page?: string | string[]; sort?: string | string[]; dir?: string | string[] }>;
 
 export default async function ProposalsPage({ searchParams }: { searchParams: Search }) {
@@ -82,21 +108,26 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
   // Rows with nothing to sort by, such as no price yet, come last either way. Currencies keep their own groups.
   for (const column of sort.columns) listed = listed.order(column, { ascending: column === "price_currency" || dir === "asc", nullsFirst: false });
   if (sort.key !== "changed") listed = listed.order("updated_at", { ascending: false });
-  const [{ data, error, count: matches }, accepted, ...counts] = await Promise.all([
+  const canWrite = member.role !== "approver";
+  const own = () => supabase.from("proposals").select("id, company_name, client_name, status, updated_at", { count: "exact" });
+  const [{ data, error, count: matches }, accepted, ready, returned, ...counts] = await Promise.all([
     // The id settles ties, so no proposal shows on two pages or on none.
     listed.order("id").range((page - 1) * PER_PAGE, page * PER_PAGE - 1),
     supabase.from("proposals").select("id", { count: "exact", head: true }).eq("outcome", "accepted"),
+    // Approved, or approved and the email failed: the next step is the salesperson's. The newest approval comes first, so it can't get lost.
+    canWrite ? own().in("status", READY).order("updated_at", { ascending: false }).limit(3) : null,
+    // What a colleague sent back comes before the drafts.
+    member.role === "salesperson" ? own().in("status", STAGES[0].statuses).order("stage_order", { ascending: false }).order("updated_at").limit(3) : null,
     // The count, and the three that have waited longest (for sent ones, the three newest).
     ...STAGES.map((s) => supabase.from("proposals").select("id, company_name, client_name, status, updated_at", { count: "exact" })
       .in("status", s.statuses).order("updated_at", { ascending: s.key !== "sent" }).limit(3)),
   ]);
   // An old bookmark, or a list that got shorter: the page no longer exists. If something else is wrong, the first page says so.
   if (page > 1 && (error || data?.length === 0)) redirect(pageAt(1));
-  const failed = error ?? accepted.error ?? counts.find((c) => c.error)?.error;
+  const failed = error ?? accepted.error ?? ready?.error ?? returned?.error ?? counts.find((c) => c.error)?.error;
   if (failed || !data) throw new Error(`Listing proposals failed: ${failed?.code} ${failed?.message}`);
   const stages = STAGES.map((s, i) => ({ ...s, count: counts[i].count ?? 0, first: counts[i].data ?? [] })).filter((s) => s.key !== "problem" || s.count > 0 || s.key === stage?.key);
   const total = counts.reduce((sum, c) => sum + (c.count ?? 0), 0);
-  const canWrite = member.role !== "approver";
   const now = new Date();
 
   const filtered = Boolean(stage || q);
@@ -132,27 +163,11 @@ export default async function ProposalsPage({ searchParams }: { searchParams: Se
                 ))}
               </dl>
             </section>
+            {ready?.data && ready.data.length > 0 && <NextPanel id="ready" title="Ready to send" tone="mint" items={ready.data} count={ready.count ?? 0} usual="approved" now={now} />}
             <div className="pair">
               {NEXT[member.role].map(({ key, title }) => {
                 const s = stages.find((x) => x.key === key)!;
-                return (
-                  <section key={key} className="panel" data-tone={s.tone} aria-labelledby={`next-${key}`}>
-                    <div className="panel-head"><h2 id={`next-${key}`}>{title}</h2>{s.first.length > 0 && <p className="eyebrow">{s.first.length} of {s.count}</p>}</div>
-                    {s.first.length === 0 ? <p>{s.empty}</p> : (
-                      <ol className="numbered">
-                        {s.first.map((p) => (
-                          <li key={p.id}>
-                            <Link href={openAt(p)}>
-                              <strong>{p.company_name || "Company not entered"}</strong><Icon name="right" />
-                              <span>{[p.client_name, p.status !== s.statuses[0] && STATUS[p.status as Status].label, age(p.updated_at, now)].filter(Boolean).join(" · ")}</span>
-                              <LinkPending />
-                            </Link>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </section>
-                );
+                return <NextPanel key={key} id={key} title={title} tone={s.tone} items={(key === "writing" && returned?.data) || s.first} count={s.count} usual={s.statuses[0]} empty={s.empty} now={now} />;
               })}
             </div>
           </>

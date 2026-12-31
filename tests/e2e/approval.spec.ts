@@ -84,6 +84,24 @@ test("a colleague asks for changes, then approves the new version", async ({ pag
   await expect(step(boss, /submitted for review/)).toContainText("by sales@test.local");
 });
 
+test("an approved proposal is the first thing its salesperson sees, ready to send", async ({ page, browser }) => {
+  const company = `Zuri ${Date.now()}`;
+  await draft(page, company);
+  await submit(page);
+  const boss = await approver(browser, page.url());
+  await button(boss, "Approve").click();
+  await expect(panel(boss, "Approved")).toBeVisible();
+  // A fresh window, as if they had signed out and in again.
+  const later = await (await browser.newContext()).newPage();
+  await signIn(later, "sales");
+  await expect(later.locator(".rows a").filter({ hasText: company })).toBeVisible();
+  await later.getByRole("region", { name: "Ready to send" }).getByRole("link", { name: new RegExp(company) }).click();
+  await expect(panel(later, "Approved")).toBeVisible();
+  await boss.goto("/proposals");
+  await expect(boss.getByRole("region", { name: "Approved, not sent" })).toBeVisible();
+  await expect(boss.getByRole("region", { name: "Ready to send" })).toHaveCount(0);
+});
+
 test("changing an approved proposal cancels the approval, after asking once", async ({ page, browser }) => {
   await draft(page, "Reopen Co");
   await submit(page);

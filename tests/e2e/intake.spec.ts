@@ -314,7 +314,7 @@ test("the dashboard numbers match the list, and every action is a real button", 
   const numbers = page.getByRole("region", { name: "Key numbers" });
   const written = Number(await numbers.locator(".figure").first().innerText());
   expect(written).toBeGreaterThan(0);
-  await expect(page.getByRole("region", { name: "Pick up next" }).getByRole("link").first()).toHaveAttribute("href", /\/proposals\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("region", { name: "Pick up next" }).getByRole("link").first()).toHaveAttribute("href", /\/proposals\/[0-9a-f-]{36}(\/proposal)?$/);
   await page.getByRole("link", { name: "Being written", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Being written", exact: true })).toBeVisible();
   await expect(page.locator(".rows a")).toHaveCount(Math.min(written, 10));

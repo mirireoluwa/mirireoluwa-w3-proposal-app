@@ -124,7 +124,7 @@ _Project already committed to another system? Name it here, replace the values b
 - Everyday motion runs 100 to 400ms, moves only `transform`, `opacity` or `clip-path`, and never delays a click. Pieces live in `components/motion.tsx`, keyframes at the end of `app/app.css`.
 - Panels, text and rows rise. Margin notes slide in from the right. Highlights sweep over the words they mark.
 - Only what changed moves: a rewritten section, not the whole proposal.
-- Two motion graphics: the notes that turn into a proposal on sign-in (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
+- Two motion graphics: the sign-in illustration, whose pieces arrive in the order of the work (plays once), and the lines that fill in while Claude writes (stops when the text arrives).
 - Every wait has words beside the movement. Page placeholders and link lines wait 150ms, so fast pages don't flicker.
 - With reduced motion on, nothing moves and every state still reads correctly. A browser test checks the sign-in page.
 
@@ -152,7 +152,7 @@ Corrections from the owner that apply beyond one screen. One line each, with the
 | All pages | Keep the black sidebar and Koya style | Owner tried a white minimalist version and came back to this |
 | All pages | One floating black bar for actions, one mint button in it | Owner asked for the floating controls from the white version |
 | All pages | Be bold with the deck colours and large light type | Owner found the plain white layout too weak |
-| Sign-in | Black side showing one real example, notes to proposal; no colour bands | Owner disliked the four stacked bands |
+| Sign-in | Black side with one flat illustration in the deck colours: the call, the notes, the proposal, the approval, the send (components/sign-in-art.tsx). No text in it, no colour bands. From 768 up; phones go straight to the form | Owner disliked the four stacked bands, then asked for a picture instead of the text example |
 | Dashboard and buttons | Follow the Week 2 dashboard exactly | Owner disliked the four coloured count cards and the underlined actions |
 | All pages | Fill the width, line up both edges | Owner found too much space on the right |
 | All pages | Icons beside words, never alone, 16px | They help scanning; the words carry the meaning |
